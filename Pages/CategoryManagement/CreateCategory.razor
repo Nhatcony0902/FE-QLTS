@@ -1,0 +1,53 @@
+@inject ISnackbar Snackbar
+
+<MudDialog>
+	<TitleContent>
+		<div class="d-flex justify-content-between align-items-center w-100">
+			<MudText Typo="Typo.h6" Class="fw-bold text-uppercase">Thêm loại tài sản</MudText>
+			<MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="Cancel" Size="Size.Small" />
+		</div>
+	</TitleContent>
+	<DialogContent>
+		<div class="py-2">
+			<MudText Typo="Typo.body2" Class="mb-4 text-muted">Thông tin cơ bản ( * là thông tin bắt buộc )</MudText>
+
+			<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">TÊN LOẠI *</MudText>
+			<MudTextField @bind-Value="newCategory.CategoryName"
+						  Required="true"
+						  RequiredError="Tên loại tài sản không được để trống!"
+						  Variant="Variant.Outlined"
+						  Margin="Margin.Dense"
+						  Placeholder="Nhập tên loại tài sản..."
+						  Class="mb-4" />
+
+			<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">MÔ TẢ CHI TIẾT</MudText>
+			<MudTextField @bind-Value="newCategory.Description"
+						  Variant="Variant.Outlined"
+						  Lines="5"
+						  Placeholder="Mô tả chi tiết về loại tài sản..." />
+		</div>
+	</DialogContent>
+	<DialogActions>
+		<div class="d-flex justify-content-end gap-3 w-100 px-4 pb-4">
+			<button @onclick="Cancel" class="btn btn-outline-secondary rounded-pill px-5 py-2 fw-bold">THOÁT</button>
+			<button disabled="@(!IsValid)" Immediate="true" @onclick="Submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow">LƯU</button>
+		</div>
+	</DialogActions>
+</MudDialog>
+
+
+@code {
+	[CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+	private Category newCategory = new() { Status = "Đang sử dụng", CreatedTime = DateTime.Now };
+
+	private bool IsValid => !string.IsNullOrWhiteSpace(newCategory.CategoryName);
+
+	private void Submit()
+	{
+		if (IsValid)
+		{
+			MudDialog.Close(DialogResult.Ok(newCategory));
+		}
+	}
+	private void Cancel() => MudDialog.Cancel();
+}

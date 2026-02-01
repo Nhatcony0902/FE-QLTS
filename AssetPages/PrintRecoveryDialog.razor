@@ -1,0 +1,236 @@
+@inject IJSRuntime JSRuntime
+
+<MudDialog>
+    <DialogContent>
+        <div id="print-area" class="pa-8 print-container" style="background-color: white;">
+            <div class="d-flex justify-space-between mb-8">
+                <div style="text-align: center; text-transform: uppercase;">
+                    <div style="font-weight: bold; font-size: 14px;">ICSP Việt Nam</div>
+                    <div style="font-size: 12px;">Số: @Receipt.TransferId/BBTH-KIVA</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-weight: bold; font-size: 14px;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                    <div style="text-decoration: underline; font-weight: bold; font-size: 13px;">Độc lập - Tự do - Hạnh phúc</div>
+                    <div style="font-style: italic; font-size: 12px; margin-top: 5px;">
+                        Hà Nội, ngày @Receipt.CreatedAt.Day tháng @Receipt.CreatedAt.Month năm @Receipt.CreatedAt.Year
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2 style="font-weight: bold; text-transform: uppercase;">BIÊN BẢN THU HỒI TÀI SẢN</h2>
+                <p style="font-style: italic;">(V/v: @(Receipt.Purpose ?? "Thu hồi tài sản"))</p>
+            </div>
+
+            <div class="mb-4">
+                <p>Hôm nay, tại văn phòng Công ty, chúng tôi tiến hành thu hồi tài sản gồm:</p>
+                <div style="display: grid; grid-template-columns: 140px 1fr; gap: 8px; margin-top: 10px;">
+                    <span style="font-weight: bold;">NGƯỜI TRẢ:</span>
+                    <span>
+                        <strong>@(Receipt.FromUser?.FullName ?? "—")</strong> 
+                        @if (Receipt.Department?.DepartmentName != null)
+                        {
+                            <span> - Bộ phận: @Receipt.Department.DepartmentName</span>
+                        }
+                    </span>
+                    
+                    <span style="font-weight: bold;">NGƯỜI THU HỒI:</span>
+                    <span>@(Receipt.CreatedByUser?.FullName ?? "Phòng Hành chính - Quản trị")</span>
+
+                    <span style="font-weight: bold;">LÝ DO:</span>
+                    <span>@(Receipt.RejectReason ?? "Theo yêu cầu quản lý tài sản")</span>
+                </div>
+            </div>
+
+            <table class="print-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">STT</th>
+                        <th>Mã tài sản</th>
+                        <th>Tên tài sản/Thiết bị</th>        
+                        <th style="width: 80px;">Số lượng</th>
+                        <th>Tình trạng khi thu hồi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="text-align: center;">1</td>
+                        <td style="text-align: center;">@(Receipt.Asset?.assetCode ?? "—")</td>
+                        <td>@(Receipt.Asset?.assetName ?? "—")</td>
+                        <td style="text-align: center;">01</td>
+                        <td>@(Receipt.Note ?? "Hoạt động bình thường")</td>
+                    </tr>
+                    <tr style="height: 30px;"><td></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+            </table>
+
+            <div style="margin-top: 20px; font-style: italic;">
+                <p>Bên trả xác nhận đã bàn giao đầy đủ tài sản theo danh mục trên. Công ty tiếp nhận và quản lý tài sản theo đúng quy định hiện hành.</p>
+            </div>
+
+            <div class="d-flex justify-space-around mt-10" style="text-align: center;">
+                <div>
+                    <p style="font-weight: bold;">NGƯỜI TRẢ TÀI SẢN</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 80px;"></div>
+                    <p><strong>@(Receipt.FromUser?.FullName ?? ".....................")</strong></p>
+                </div>
+                <div>
+                    <p style="font-weight: bold;">NGƯỜI THU HỒI</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 80px;"></div>
+                    <p><strong>@(Receipt.CreatedByUser?.FullName ?? ".....................")</strong></p>
+                </div>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Text" Color="Color.Default">
+            Đóng
+        </MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Print" 
+                   Color="Color.Primary" 
+                   Variant="Variant.Filled" 
+                   OnClick="Print"
+                   Class="btn-save">
+            In ngay
+        </MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Download" 
+                   Color="Color.Secondary" 
+                   Variant="Variant.Outlined" 
+                   OnClick="DownloadPDF"
+                   Class="btn-dow">
+            Tải PDF
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public Handover Receipt { get; set; }
+
+    private void Close() => MudDialog.Cancel();
+
+    private async Task Print()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.print");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi in: {ex.Message}");
+        }
+    }
+    private async Task DownloadPDF()
+    {
+        try
+        {
+            var fileName = $"BienBanThuHoi_{Receipt.TransferId}.pdf";
+            await JSRuntime.InvokeVoidAsync("downloadPDF", "print-area", fileName);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải PDF: {ex.Message}");
+        }
+    }
+}
+
+<style>
+    .print-container {
+        font-family: 'Times New Roman', Times, serif;
+        background-color: white; 
+        color: black;
+        line-height: 1.6;
+    }
+
+    
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    
+    .print-table th, .print-table td {
+        border: 1px solid black;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .print-table th {
+        background-color: #f2f2f2 !important;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    /* CSS để ẩn các thành phần khác khi in */
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+        
+        #print-area, #print-area * {
+            visibility: visible;
+        }
+        
+        #print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .mud-dialog-actions {
+            display: none !important;
+        }
+        
+        .print-table th {
+            background-color: #f2f2f2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    /* Hiệu ứng cho nút In */
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 180, 219, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-save:active {
+        transform: translateY(0);
+    }
+
+    /* Hiệu ứng cho nút Dow */
+    .btn-dow {
+        background: linear-gradient(135deg, #c11a7e 0%, #c01430 100%) !important;
+        box-shadow: 0 4px 15px rgba(186, 14, 100, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-dow:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(170, 10, 117, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-dow:active {
+        transform: translateY(0);
+    }
+</style>

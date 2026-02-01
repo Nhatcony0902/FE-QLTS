@@ -1,0 +1,309 @@
+@using AssetManagement_FrontEnd.Services
+@using static AssetManagement_FrontEnd.Services.InventoryService
+@inject IJSRuntime JSRuntime
+
+<MudDialog>
+    <DialogContent>
+        <div id="print-area" class="pa-8 print-container">
+            <div class="d-flex justify-space-between mb-8">
+                <div style="text-align: center; text-transform: uppercase;">
+                    <div style="font-weight: bold; font-size: 14px;">ICSP VIỆT NAM</div>
+                    <div style="font-size: 12px;">
+                        Số: @Inventory.InventoryId/BBKK-ICSP
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-weight: bold; font-size: 14px;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                    <div style="text-decoration: underline; font-weight: bold; font-size: 13px;">Độc lập - Tự do - Hạnh phúc</div>
+                    <div style="font-style: italic; font-size: 12px; margin-top: 5px;">
+                        Hà Nội, ngày @Inventory.InventoryDate.Day tháng @Inventory.InventoryDate.Month năm @Inventory.InventoryDate.Year
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2 style="font-weight: bold; text-transform: uppercase;">BIÊN BẢN KIỂM KÊ TÀI SẢN</h2>
+                <p style="font-style: italic;">(V/v: Kiểm kê tài sản định kỳ)</p>
+            </div>
+
+            <div class="mb-4">
+                <p>Hôm nay, tại văn phòng Công ty, chúng tôi tiến hành kiểm kê tài sản với các thông tin sau:</p>
+                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 8px; margin-top: 10px;">
+                    <span style="font-weight: bold;">Bộ phận kiểm kê:</span>
+                    <span>
+                        <strong>@(Inventory.Department?.DepartmentName ?? "—")</strong>
+                    </span>
+                    
+                    <span style="font-weight: bold;">Người thực hiện:</span>
+                    <span>
+                        <strong>@(Inventory.User?.Fullname ?? Inventory.User?.Username ?? "—")</strong>
+                    </span>
+
+                    <span style="font-weight: bold;">Ngày lập kế hoạch:</span>
+                    <span>
+                        <strong>@Inventory.PlanDate.ToString("dd/MM/yyyy HH:mm")</strong>
+                    </span>
+
+                    <span style="font-weight: bold;">Ngày thực hiện kiểm kê:</span>
+                    <span>
+                        <strong>@Inventory.InventoryDate.ToString("dd/MM/yyyy HH:mm")</strong>
+                    </span>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <h5 style="font-weight: bold; margin-bottom: 10px;">KẾT QUẢ KIỂM KÊ:</h5>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 150px;">Chỉ tiêu</th>
+                            <th style="width: 120px; text-align: center;">Số lượng</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Số lượng sổ sách:</strong></td>
+                            <td style="text-align: center; font-weight: bold;">@Inventory.BookQuantity</td>
+                            <td rowspan="4" style="vertical-align: top; padding-top: 15px;">
+                                @if (!string.IsNullOrWhiteSpace(Inventory.Note))
+                                {
+                                    <div style="white-space: pre-line;">@Inventory.Note</div>
+                                }
+                                else
+                                {
+                                    <span style="font-style: italic; color: #666;">Không có ghi chú</span>
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Số lượng thực tế:</strong></td>
+                            <td style="text-align: center; font-weight: bold;">@Inventory.ActualQuantity</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Chênh lệch:</strong></td>
+                            <td style="text-align: center; font-weight: bold; @GetDifferenceStyle()">
+                                @GetDifferenceText()
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Trạng thái:</strong></td>
+                            <td style="text-align: center; font-weight: bold;">@Inventory.Status</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Inventory.Difference != 0)
+            {
+                <div style="margin-top: 20px; padding: 15px; background-color: #fff3cd; border-left: 4px solid #ffc107;">
+                    <p style="font-weight: bold; margin-bottom: 8px;">⚠️ CẢNH BÁO CHÊNH LỆCH:</p>
+                    <p style="margin: 0;">
+                        @if (Inventory.Difference > 0)
+                        {
+                            <span>Số lượng thực tế <strong>nhiều hơn</strong> sổ sách <strong>@Inventory.Difference</strong> đơn vị. Cần kiểm tra và cập nhật sổ sách.</span>
+                        }
+                        else
+                        {
+                            <span>Số lượng thực tế <strong>ít hơn</strong> sổ sách <strong>@Math.Abs(Inventory.Difference)</strong> đơn vị. Cần điều tra nguyên nhân và xử lý.</span>
+                        }
+                    </p>
+                </div>
+            }
+
+            <div style="margin-top: 20px; font-style: italic; font-size: 13px;">
+                <p><strong>Kết luận:</strong></p>
+                <ul style="margin-left: 20px;">
+                    @if (Inventory.Status == "Khớp số liệu")
+                    {
+                        <li>Kết quả kiểm kê cho thấy số lượng tài sản thực tế khớp với sổ sách.</li>
+                        <li>Tài sản được quản lý tốt, đảm bảo theo quy định của Công ty.</li>
+                    }
+                    else if (Inventory.Status == "Chênh lệch")
+                    {
+                        <li>Phát hiện chênh lệch giữa số lượng thực tế và sổ sách.</li>
+                        <li>Cần có biện pháp xử lý và điều chỉnh sổ sách theo quy định.</li>
+                        <li>Yêu cầu báo cáo chi tiết về nguyên nhân chênh lệch.</li>
+                    }
+                    <li>Biên bản này được lập làm cơ sở để điều chỉnh sổ sách kế toán và quản lý tài sản.</li>
+                </ul>
+            </div>
+
+            <div class="d-flex justify-space-around mt-10" style="text-align: center;">
+                <div>
+                    <p style="font-weight: bold;">NGƯỜI KIỂM KÊ</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>@(Inventory.User?.Fullname ?? Inventory.User?.Username ?? ".....................")</strong></p>
+                </div>
+                <div>
+                    <p style="font-weight: bold;">TRƯỞNG BỘ PHẬN</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>.......................</strong></p>
+                </div>
+                <div>
+                    <p style="font-weight: bold;">GIÁM ĐỐC</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, xác nhận)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>.......................</strong></p>
+                </div>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Text">Đóng</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Print" 
+                   OnClick="Print"
+                   Class="btn-save">In biên bản</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Download" 
+                   OnClick="DownloadPDF"
+                   Class="btn-dow">Xuất PDF</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public InventoryService.InventoryDto Inventory { get; set; }
+
+    private void Close() => MudDialog.Cancel();
+
+    private async Task Print()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.print");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi in: {ex.Message}");
+        }
+    }
+
+    private async Task DownloadPDF()
+    {
+        try
+        {
+            var fileName = $"BienBanKiemKe_{Inventory.InventoryId}_{DateTime.Now:yyyyMMdd}.pdf";
+            await JSRuntime.InvokeVoidAsync("downloadPDF", "print-area", fileName);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải PDF: {ex.Message}");
+        }
+    }
+
+    private string GetDifferenceStyle()
+    {
+        var diff = Inventory.Difference;
+        if (diff == 0) return "color: #4caf50;";
+        if (diff > 0) return "color: #2196f3;";
+        return "color: #f44336;";
+    }
+
+    private string GetDifferenceText()
+    {
+        var diff = Inventory.Difference;
+        if (diff == 0) return "0 (Khớp)";
+        if (diff > 0) return $"+{diff} (Thừa)";
+        return $"{diff} (Thiếu)";
+    }
+}
+
+<style>
+    .print-container {
+        font-family: 'Times New Roman', Times, serif;
+        background-color: white;
+        color: black;
+        line-height: 1.6;
+    }
+    
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    
+    .print-table th, .print-table td {
+        border: 1px solid black;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .print-table th {
+        background-color: #f2f2f2 !important;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    /* CSS để ẩn các thành phần khác khi in */
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+        
+        #print-area, #print-area * {
+            visibility: visible;
+        }
+        
+        #print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .mud-dialog-actions {
+            display: none !important;
+        }
+        
+        .print-table th {
+            background-color: #f2f2f2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    /* Hiệu ứng cho nút In */
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 180, 219, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-save:active {
+        transform: translateY(0);
+    }
+
+    /* Hiệu ứng cho nút Download */
+    .btn-dow {
+        background: linear-gradient(135deg, #c11a7e 0%, #c01430 100%) !important;
+        box-shadow: 0 4px 15px rgba(186, 14, 100, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-dow:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(170, 10, 117, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-dow:active {
+        transform: translateY(0);
+    }
+</style>

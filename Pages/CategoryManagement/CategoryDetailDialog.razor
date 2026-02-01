@@ -1,0 +1,87 @@
+<MudDialog>
+	<TitleContent>
+		<MudText Typo="Typo.h6">
+			<MudIcon Icon="@Icons.Material.Filled.Info" Class="mr-3 mb-n1" />
+			Chi tiết loại tài sản
+		</MudText>
+	</TitleContent>
+	<DialogContent>
+		<MudGrid>
+			@* --- Phần thông tin chung --- *@
+			<MudItem xs="12" sm="6">
+				<MudText Typo="Typo.subtitle2" Color="Color.Primary">Tên loại tài sản</MudText>
+				<MudText Typo="Typo.body1" Class="fw-bold">@Category.CategoryName</MudText>
+			</MudItem>
+
+			<MudItem xs="12" sm="6">
+				<MudText Typo="Typo.subtitle2" Color="Color.Primary">Trạng thái</MudText>
+				<div>
+					<MudChip T="string" Size="Size.Small"
+							 Color="@(Category.Status == "Đang sử dụng" ? Color.Success : Color.Error)">
+						@Category.Status
+					</MudChip>
+				</div>
+			</MudItem>
+
+			<MudItem xs="12">
+				<MudText Typo="Typo.subtitle2" Color="Color.Primary">Mô tả chi tiết</MudText>
+				<MudText Typo="Typo.body2" Class="mud-text-secondary">
+					@(string.IsNullOrEmpty(Category.Description) ? "Không có mô tả" : Category.Description)
+				</MudText>
+			</MudItem>
+
+			<MudItem xs="12" sm="6">
+				<MudText Typo="Typo.subtitle2" Color="Color.Primary">Thời gian tạo</MudText>
+				<MudText Typo="Typo.body2">@Category.CreatedTime.ToString("dd/MM/yyyy HH:mm")</MudText>
+			</MudItem>
+
+			@* --- Phần danh sách tài sản có phân trang --- *@
+			<MudItem xs="12">
+				<MudDivider Class="my-4" />
+				<MudText Typo="Typo.h6" GutterBottom="true" Style="font-size: 1rem;" Class="d-flex align-items-center">
+					Danh sách tài sản thuộc loại này
+					<MudBadge Content="@(Category.Assets?.Count ?? 0)" Color="Color.Info" Overlap="false" Class="ms-2" />
+				</MudText>
+
+				<MudTable Items="@Category.Assets"
+						  Dense="true"
+						  Hover="true"
+						  Bordered="true"
+						  Elevation="0"
+						  RowsPerPage="5"
+						  MaxHeight="400px"
+						  FixedHeader="true">
+					<HeaderContent>
+						<MudTh>Mã tài sản</MudTh>
+						<MudTh>Tên tài sản</MudTh>
+					</HeaderContent>
+					<RowTemplate>
+						<MudTd DataLabel="Mã">@context.AssetCode</MudTd>
+						<MudTd DataLabel="Tên">@context.AssetName</MudTd>
+					</RowTemplate>
+					<NoRecordsContent>
+						<MudText Typo="Typo.body2" Align="Align.Center" Class="pa-4">
+							Chưa có tài sản nào thuộc loại này.
+						</MudText>
+					</NoRecordsContent>
+					@* Thêm phần phân trang ở đây *@
+					<PagerContent>
+						<MudTablePager PageSizeOptions="new int[] { 5, 10, 20 }"
+									   RowsPerPageString="Số dòng mỗi trang:"
+									   InfoFormat="{first_item}-{last_item} trong {all_items}" />
+					</PagerContent>
+				</MudTable>
+			</MudItem>
+		</MudGrid>
+	</DialogContent>
+	<DialogActions>
+		<MudButton Variant="Variant.Outlined" OnClick="Close" Color="Color.Default" Class="px-4 rounded-pill">Đóng</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+	[Parameter] public Category Category { get; set; } = new();
+
+	private void Close() => MudDialog.Close();
+}

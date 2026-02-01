@@ -1,0 +1,159 @@
+@page "/managerAccount/updateUser/{Id}"
+@using AssetManagement_FrontEnd.Services.Account
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject IAccountService AccountService
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
+	<MudPaper Elevation="4" Class="pa-8">
+		<div class="d-flex justify-content-between align-items-center mb-6 border-bottom pb-3">
+			<MudText Typo="Typo.h5" Class="fw-bold">CẬP NHẬT THÔNG TIN NHÂN VIÊN</MudText>
+			<MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="BackToList" />
+		</div>
+
+		@if (_isPageLoading)
+		{
+			<div class="d-flex flex-column align-items-center my-8">
+				<MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+				<MudText Class="mt-4">Đang tải dữ liệu nhân viên...</MudText>
+			</div>
+		}
+		else
+		{
+			<MudText Typo="Typo.subtitle2" Class="mb-6 text-muted uppercase">Thông tin cập nhật ( * không được để trống )</MudText>
+
+			<MudForm @bind-IsValid="@_formIsValid">
+				<MudGrid Spacing="3">
+					<MudItem xs="12" sm="6">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">TÊN ĐĂNG NHẬP (CỐ ĐỊNH)</MudText>
+						<MudTextField @bind-Value="user.Username" Disabled="true"
+									  Variant="Variant.Filled" Margin="Margin.Dense" FullWidth="true"
+									  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">HỌ VÀ TÊN *</MudText>
+						<MudTextField @bind-Value="user.FullName" Required="true"
+									  RequiredError="Họ và tên không được để trống!"
+									  Placeholder="Nhập họ và tên" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">EMAIL *</MudText>
+						<MudTextField @bind-Value="user.Email" Placeholder="Nhập email nhân viên"
+									  Validation="@(new Func<string, string>(EmailValidation))"
+									  Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true"
+									  Required="true" RequiredError="Email không được để trống!" />
+					</MudItem>
+
+					<MudItem xs="12" sm="6">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">SỐ ĐIỆN THOẠI *</MudText>
+						<MudTextField @bind-Value="user.PhoneNumber" Placeholder="+84"
+									  Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true"
+									  Required="true" RequiredError="Số điện thoại không được để trống!" />
+					</MudItem>
+
+					<MudItem xs="12">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">ĐỊA CHỈ *</MudText>
+						<MudTextField @bind-Value="user.Address" Placeholder="Nhập địa chỉ chi tiết"
+									  Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" FullWidth="true"
+									  Required="true" RequiredError="Vui lòng nhập địa chỉ" />
+					</MudItem>
+
+					<MudItem xs="12">
+						<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">PHÒNG BAN LÀM VIỆC *</MudText>
+						<MudSelect T="int?" @bind-Value="user.departmentId"
+								   Placeholder="CHỌN PHÒNG BAN"
+								   Variant="Variant.Outlined" Margin="Margin.Dense"
+								   Required="true" RequiredError="Vui lòng chọn phòng ban!">
+							@foreach (var dept in Departments)
+							{
+								<MudSelectItem T="int?" Value="@dept.Id">@dept.DepartmentName</MudSelectItem>
+							}
+						</MudSelect>
+					</MudItem>
+
+					<MudItem xs="12" Class="mt-4 d-flex gap-2">
+						<MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="BackToList" Class="py-3 px-6">HỦY</MudButton>
+						<MudButton Variant="Variant.Filled" Color="Color.Warning" FullWidth="true"
+								   Disabled="@(!_formIsValid || _isSubmitting)"
+								   OnClick="HandleUpdate" Class="py-3 fw-bold shadow-none">
+							@(_isSubmitting ? "ĐANG CẬP NHẬT..." : "LƯU THAY ĐỔI")
+						</MudButton>
+					</MudItem>
+				</MudGrid>
+			</MudForm>
+		}
+	</MudPaper>
+</MudContainer>
+
+@code {
+	[Parameter] public string Id { get; set; }
+	private User user = new();
+	private List<SelectDepartmemt.Department> Departments = new();
+	private bool _formIsValid;
+	private bool _isPageLoading = true;
+	private bool _isSubmitting = false;
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			_isPageLoading = true;
+			Departments = await AccountService.GetActiveDepartmentsAsync();
+
+			var result = await AccountService.GetDetailUserById(Id);
+			if (result != null)
+			{
+				user = result;
+			}
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add("Lỗi tải thông tin: " + ex.Message, Severity.Error);
+			BackToList();
+		}
+		finally
+		{
+			_isPageLoading = false;
+		}
+	}
+
+	private async Task HandleUpdate()
+	{
+		_isSubmitting = true;
+		try
+		{
+			var result = await AccountService.UpdateUserById(Id, user);
+			if (result != null)
+			{
+				Snackbar.Add($"Cập nhật tài khoản {user.Username} thành công!", Severity.Success);
+				BackToList();
+			}
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add(FormatErrorMessage(ex.Message), Severity.Error);
+		}
+		finally
+		{
+			_isSubmitting = false;
+		}
+	}
+
+	private void BackToList() => NavigationManager.NavigateTo("/managerAccount");
+
+	public string EmailValidation(string email)
+	{
+		if (string.IsNullOrWhiteSpace(email)) return "Email không được để trống!";
+		var attribute = new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
+		return attribute.IsValid(email) ? null : "Định dạng email không hợp lệ!";
+	}
+
+	private string FormatErrorMessage(string rawError)
+	{
+		if (string.IsNullOrWhiteSpace(rawError)) return "Lỗi không xác định.";
+		if (rawError.Contains("Email", StringComparison.OrdinalIgnoreCase)) return "Email đã tồn tại hoặc không hợp lệ!";
+		return rawError;
+	}
+}

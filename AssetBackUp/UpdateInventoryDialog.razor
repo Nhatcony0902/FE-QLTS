@@ -1,0 +1,330 @@
+@inject InventoryService InventoryService
+@inject ISnackbar Snackbar
+
+<MudDialog Color="Color.Info">
+    <DialogContent>
+        <div class="pa-0">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="pb-10" Gutters="false" Style="max-height: 80vh; overflow-y: auto;">
+                <div class="header-containerx">
+                    <MudToolBar DisableGutters="true" Class="px-4 custom-toolbarx">
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.DriveFileRenameOutline" Size="Size.Large" Class="mr-3 text-white zooming-icon" 
+                                    Style="animation-duration: 2s;"/>
+                            <div class="d-flex flex-column">
+                                <MudText Typo="Typo.h6" Class="header-title" Style="white-space: nowrap; font-size: 1.06rem;">Thực Hiện Kiểm Kê</MudText>
+                                <MudText Typo="Typo.caption" Class="header-subtitle">Cập nhật thông tin kiểm kê tài sản</MudText>
+                            </div>
+                        </div>
+                        <MudSpacer />
+                    </MudToolBar>
+                </div>
+                
+                <MudForm @ref="form" Class="rounded-formx">
+                    <MudGrid Spacing="3">
+                        <!-- Thông tin chỉ đọc -->
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" 
+                                         Label="Mã phiếu" 
+                                         Value="@inventoryModel.InventoryId.ToString()" 
+                                         Variant="Variant.Outlined" 
+                                         ReadOnly="true"
+                                         Class="bold-label"/>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" 
+                                         Label="Bộ phận" 
+                                         Value="@(inventoryModel.Department?.DepartmentName ?? "")" 
+                                         Variant="Variant.Outlined" 
+                                         ReadOnly="true"
+                                         Class="bold-label"/>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" 
+                                         Label="Ngày lập kế hoạch" 
+                                         Value="@inventoryModel.PlanDate.ToString("dd/MM/yyyy HH:mm")" 
+                                         Variant="Variant.Outlined" 
+                                         ReadOnly="true"
+                                         Class="bold-label"/>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" 
+                                         Label="Người kiểm kê" 
+                                         Value="@(inventoryModel.User?.Fullname ?? inventoryModel.User?.Username ?? "")" 
+                                         Variant="Variant.Outlined" 
+                                         ReadOnly="true"
+                                         Class="bold-label"/>
+                        </MudItem>
+
+                        <!-- Trường có thể chỉnh sửa -->
+                        <MudItem xs="12" sm="6">
+                            <MudDatePicker Label="Ngày kiểm kê" 
+                                          @bind-Date="inventoryDate" 
+                                          Variant="Variant.Outlined" 
+                                          Editable="true" 
+                                          Class="bold-label"
+                                          Required="true"
+                                          RequiredError="Vui lòng chọn ngày kiểm kê"/>
+                        </MudItem>
+
+
+                        <MudItem xs="12" sm="6">
+                            <MudNumericField T="int"
+                                           Label="Số lượng thực tế"
+                                           @bind-Value="updateModel.ActualQuantity"
+                                           Variant="Variant.Outlined"
+                                           Class="bold-label"
+                                           Min="0"
+                                           Required="true"
+                                           RequiredError="Vui lòng nhập số lượng thực tế"/>
+                        </MudItem>
+
+
+                        <MudItem xs="12">
+                            <MudTextField T="string" 
+                                         Label="Ghi chú" 
+                                         @bind-Value="inventoryModel.Note" 
+                                         Lines="3"
+                                         Variant="Variant.Outlined" 
+                                         FullWidth="true" 
+                                         Class="bold-label"/>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+
+                <MudItem xs="12">
+                    <div class="action-buttonsx">
+                        <MudButton Variant="Variant.Filled" 
+                                  StartIcon="@Icons.Material.Filled.Save" 
+                                  Size="Size.Large" 
+                                  Class="btn-modern btn-save" 
+                                  OnClick="SaveAndClose">
+                            Lưu
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" 
+                                  StartIcon="@Icons.Material.Filled.Close" 
+                                  Color="Color.Error" 
+                                  Size="Size.Large" 
+                                  Class="btn-modern btn-cancel" 
+                                  OnClick="Cancel">
+                            Hủy bỏ
+                        </MudButton>
+                    </div>
+                </MudItem>
+            </MudContainer>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public InventoryService.InventoryDto Inventory { get; set; }
+    [Parameter] public EventCallback OnSaveSuccess { get; set; }
+    
+    MudForm form;
+    private InventoryService.InventoryDto inventoryModel = new();
+    private InventoryService.UpdateInventoryRequest updateModel = new();
+    private DateTime? inventoryDate;
+
+    private void Cancel() => MudDialog.Cancel();
+    
+    protected override void OnInitialized()
+    {
+        try
+        {
+            if (Inventory != null)
+            {
+                // Sử dụng dữ liệu được truyền vào
+                inventoryModel = Inventory;
+                
+                // Khởi tạo giá trị cho form
+                updateModel.ActualQuantity = inventoryModel.ActualQuantity;
+                
+                // Set ngày kiểm kê
+                if (inventoryModel.InventoryDate.Year > 1)
+                {
+                    inventoryDate = inventoryModel.InventoryDate;
+                }
+                else
+                {
+                    inventoryDate = DateTime.Now;
+                }
+            }
+            else
+            {
+                Snackbar.Add("Không tìm thấy phiếu kiểm kê!", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi tải dữ liệu: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private Severity GetDifferenceSeverity()
+    {
+        var diff = updateModel.ActualQuantity - updateModel.BookQuantity;
+        if (diff == 0) return Severity.Success;
+        if (diff > 0) return Severity.Info;
+        return Severity.Error;
+    }
+
+    private async Task<bool> HandleSave()
+    {
+        await form.Validate();
+
+        if (!form.IsValid)
+        {
+            Snackbar.Add("Vui lòng điền đầy đủ thông tin!", Severity.Error);
+            return false;
+        }
+
+        if (!inventoryDate.HasValue)
+        {
+            Snackbar.Add("Vui lòng chọn ngày kiểm kê!", Severity.Error);
+            return false;
+        }
+
+        try
+        {
+            updateModel.InventoryDate = inventoryDate.Value;
+            
+            var success = await InventoryService.UpdateInventoryAsync(inventoryModel.InventoryId, updateModel);
+
+            if (!success)
+            {
+                Snackbar.Add("Cập nhật phiếu kiểm kê thất bại!", Severity.Error);
+                return false;
+            }
+
+            Snackbar.Add("Cập nhật phiếu kiểm kê thành công!", Severity.Success);
+
+            if (OnSaveSuccess.HasDelegate)
+                await OnSaveSuccess.InvokeAsync();
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi: {ex.Message}", Severity.Error);
+            return false;
+        }
+    }
+
+    private async Task SaveAndClose() 
+    {
+        if (await HandleSave())
+        {
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+    }
+}
+
+<style>
+    .zooming-icon {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(255,255,255,0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+    }
+
+    .custom-toolbarx {
+        background: var(--mud-palette-info) !important;
+        color: white !important;
+        height: 80px;
+        box-shadow: none; 
+        border-radius: 8px 8px 0 0;
+    }
+
+    .header-title { font-weight: 700; letter-spacing: 0.5px; }
+    .header-subtitle { opacity: 0.9; font-style: italic; }
+
+    .rounded-formx {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 0 0 8px 8px;
+        border: 1px solid #cecece; 
+        border-top: none;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    .action-buttonsx {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 0px;
+        padding-top: 24px;
+        padding-right: 24px;
+        border-top: 1px solid #eee;
+    }
+
+    .btn-modern {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save:hover { transform: translateY(-3px); filter: brightness(1.1); }
+
+    .btn-cancel {
+        border: 2px solid #ff5252 !important;
+        background-color: transparent !important;
+    }
+
+    .btn-cancel:hover { background-color: #fff1f1 !important; transform: translateY(-3px); }
+
+    .bold-label .mud-input-label { font-weight: 500 !important; }
+
+    .mud-dialog-content { padding: 0 !important; }
+
+    .header-containerx {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    .mud-dialog-title {
+        display: none !important;
+    }
+
+    .rounded-formx .mud-input-outlined fieldset,
+    .rounded-formx .mud-select-outlined fieldset,
+    .rounded-formx .mud-picker-outlined fieldset {
+        border-radius: 12px !important;
+    }
+
+    .rounded-formx .mud-input-outlined .mud-input-root,
+    .rounded-formx .mud-select-outlined .mud-input-root,
+    .rounded-formx .mud-picker-outlined .mud-input-root {
+        border-radius: 12px !important;
+    }
+
+    .mud-dialog {
+        border-radius: 8px !important;
+        overflow: hidden;
+    }
+
+    .mud-dialog-content {
+        border-radius: 8px !important;
+    }
+
+    .mud-dialog .mud-dialog-container {
+        border-radius: 8px !important;
+    }
+</style>

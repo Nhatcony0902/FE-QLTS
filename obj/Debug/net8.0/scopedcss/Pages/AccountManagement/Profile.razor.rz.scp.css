@@ -1,0 +1,28 @@
+<style >
+.rounded-xl[b-gzqih0pzuq] {
+    border-radius: 20px !important;
+}
+
+.fw-bold[b-gzqih0pzuq] {
+    font-weight: 700 !important;
+}
+
+.info-group[b-gzqih0pzuq] {
+    padding: 16px;
+    background-color: var(--mud-palette-background-grey);
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+}
+
+    .info-group:hover[b-gzqih0pzuq] {
+        background-color: white;
+        border-color: var(--mud-palette-primary);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+.text-transform-none[b-gzqih0pzuq] {
+    text-transform: none !important;
+}
+
+</style[b-gzqih0pzuq] >

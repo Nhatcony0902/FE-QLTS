@@ -1,0 +1,131 @@
+@using MudBlazor
+@inject ISnackbar Snackbar
+@inject HttpClient HttpClient
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-2">
+            👤 @Admin.Username
+        </MudText>
+
+        <MudDivider Class="mb-3" />
+
+        @if (_isLoading)
+        {
+            <div class="d-flex justify-center align-center" style="min-height: 200px;">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+            </div>
+        }
+        else if (_permissions == null || !_permissions.Any())
+        {
+            <MudAlert Severity="Severity.Info">
+                Không có quyền nào được gán cho quản trị viên này.
+            </MudAlert>
+        }
+        else
+        {
+            <MudList T="string" Dense="true">
+                @foreach (var permission in _permissions)
+                {
+                    <MudListItem T="string">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle"
+                                 Color="Color.Success"
+                                 Class="mr-2" />
+                        @GetPermissionDisplayName(permission)
+                    </MudListItem>
+                }
+            </MudList>
+        }
+
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close"
+                   Color="Color.Primary"
+                   Variant="Variant.Filled">
+            Đóng
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public AdminUser Admin { get; set; } = default!;
+
+    private List<string> _permissions = new();
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPermissions();
+    }
+
+    private async Task LoadPermissions()
+    {
+        _isLoading = true;
+
+        try
+        {
+            var response = await HttpClient.GetAsync(
+                $"https://saturable-subfalciform-elayne.ngrok-free.dev/api/admin/permissions/{Admin.Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                _permissions = await response.Content.ReadFromJsonAsync<List<string>>() ?? new();
+            }
+            else
+            {
+                Snackbar.Add("Không thể tải danh sách quyền", Severity.Error);
+                _permissions = new();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi tải quyền: {ex.Message}", Severity.Error);
+            _permissions = new();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private string GetPermissionDisplayName(string permission)
+    {
+        // Ánh xạ tên quyền tiếng Anh sang tiếng Việt
+        var permissionMap = new Dictionary<string, string>
+        {
+            { "GrantPermission", "Cấp quyền" },
+            { "Asset.Create", "Tạo tài sản" },
+            { "Asset.Assign", "Tạo phiếu bàn giao tài sản" },
+            { "Asset.Delete", "Xóa tài sản" },
+            { "Asset.Update", "Cập nhật tài sản" },
+            { "Asset.GetHistory", "Xem lịch sử tài sản" },
+            { "Asset.Recall", "Thu hồi tài sản" },
+            { "User.Get", "Xem người dùng" },
+            { "User.Create", "Tạo người dùng" },
+            { "User.Delete", "Xóa người dùng" },
+            { "User.RefreshToken", "Làm mới token người dùng" },
+            { "Department.Get", "Xem bộ phận" },
+            { "Department.Create", "Tạo bộ phận" },
+            { "Department.Update", "Cập nhật bộ phận" },
+            { "Department.Delete", "Xóa bộ phận" },
+            { "Inventory.Create", "Tạo kiểm kê" },
+            { "Inventory.Update", "Cập nhật kiểm kê" },
+            { "Report.Get", "Xem báo cáo" }
+        };
+
+        return permissionMap.ContainsKey(permission) 
+            ? permissionMap[permission] 
+            : permission;
+    }
+
+    private void Close()
+    {
+        MudDialog.Close();
+    }
+
+}

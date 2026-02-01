@@ -1,0 +1,161 @@
+@page "/managerReport"
+@using AssetManagement_FrontEnd.Models
+@using AssetManagement_FrontEnd.Services.Report
+@inject HttpClient Http
+@inject IReportService ReportService
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8">
+	<MudText Typo="Typo.h4" Class="mb-6 fw-bold">Báo cáo Tổng hợp Tài sản</MudText>
+	<MudPaper Class="pa-4 mb-6 d-flex align-center gap-4" Elevation="1">
+		<MudDateRangePicker Label="Khoảng thời gian báo cáo" @bind-DateRange="_dateRange" Margin="Margin.Dense" Variant="Variant.Outlined" />
+		<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadFluctuationData">Lọc dữ liệu</MudButton>
+	</MudPaper>
+
+	<MudGrid Class="mb-6">
+		@* Thẻ Tài sản mới *@
+		<MudItem xs="12" sm="6" md="3">
+			<MudPaper Class="pa-4 border-l-4 border-primary" Elevation="2">
+				<MudText Typo="Typo.subtitle2" Class="text-muted">Tài sản mới</MudText>
+				<MudText Typo="Typo.h5" Color="Color.Primary">@_fluctuationData.NewAssetsCount</MudText>
+			</MudPaper>
+		</MudItem>
+
+		@* Thẻ Giá trị tài sản mới *@
+		<MudItem xs="12" sm="6" md="3">
+			<MudPaper Class="pa-4 border-l-4 border-success" Elevation="2">
+				<MudText Typo="Typo.subtitle2" Class="text-muted">Giá trị tăng thêm</MudText>
+				<MudText Typo="Typo.h5" Color="Color.Success">@_fluctuationData.NewAssetsValue.ToString("N0")</MudText>
+			</MudPaper>
+		</MudItem>
+
+		@* Thẻ Tài sản thanh lý *@
+		<MudItem xs="12" sm="6" md="3">
+			<MudPaper Class="pa-4 border-l-4 border-warning" Elevation="2">
+				<MudText Typo="Typo.subtitle2" Class="text-muted">Đã thanh lý</MudText>
+				<MudText Typo="Typo.h5" Color="Color.Warning">@_fluctuationData.LiquidatedAssetsCount</MudText>
+			</MudPaper>
+		</MudItem>
+
+		@* Thẻ Giá trị thanh lý *@
+		<MudItem xs="12" sm="6" md="3">
+			<MudPaper Class="pa-4 border-l-4 border-error" Elevation="2">
+				<MudText Typo="Typo.subtitle2" Class="text-muted">Giá trị giảm đi</MudText>
+				<MudText Typo="Typo.h5" Color="Color.Error">@_fluctuationData.LiquidatedAssetsValue.ToString("N0")</MudText>
+			</MudPaper>
+		</MudItem>
+	</MudGrid>
+
+
+	<MudGrid>
+		<MudItem xs="12" md="6">
+			<MudPaper Class="pa-4" Elevation="3">
+				<MudText Typo="Typo.h6" GutterBottom="true">Phân tích theo Loại tài sản</MudText>
+				<MudChart ChartType="ChartType.Donut"
+						  InputData="@categoryData.Select(x => (double)x.Quantity).ToArray()"
+						  InputLabels="@categoryData.Select(x => x.GroupName).ToArray()"
+						  Width="100%" Height="300px" />
+				<MudTable Items="@categoryData" Dense="true" Class="mt-4" Elevation="0">
+					<HeaderContent>
+						<MudTh>Loại</MudTh>
+						<MudTh>Số lượng</MudTh>
+						<MudTh>Giá trị</MudTh>
+					</HeaderContent>
+					<RowTemplate>
+						<MudTd>@context.GroupName</MudTd>
+						<MudTd>@context.Quantity</MudTd>
+						<MudTd>@context.TotalValue.ToString("N0")</MudTd>
+					</RowTemplate>
+				</MudTable>
+			</MudPaper>
+		</MudItem>
+
+		<MudItem xs="12" md="6">
+			<MudPaper Class="pa-4" Elevation="3">
+				<MudText Typo="Typo.h6" GutterBottom="true">Phân bổ theo Trạng thái</MudText>
+				<MudChart ChartType="ChartType.Pie"
+						  InputData="@statusData.Select(x => (double)x.Quantity).ToArray()"
+						  InputLabels="@GetStatusLabels()"
+						  Width="100%" Height="300px" />
+				<MudAlert Severity="Severity.Info" Class="mt-2">
+					Tổng giá trị: @statusData.Sum(x => x.TotalValue).ToString("N0") VNĐ
+				</MudAlert>
+			</MudPaper>
+		</MudItem>
+
+		<MudItem xs="12">
+			<MudPaper Class="pa-4" Elevation="3">
+				<MudText Typo="Typo.h6" GutterBottom="true">Giá trị tài sản theo Phòng ban (VNĐ)</MudText>
+				<MudChart ChartType="ChartType.Bar"
+						  ChartSeries="@departmentSeries"
+						  XAxisLabels="@departmentData.Select(x => x.GroupName).ToArray()"
+						  Width="100%" Height="350px" />
+			</MudPaper>
+		</MudItem>
+	</MudGrid>
+</MudContainer>
+
+@code {
+	private List<AnalyticsReport> categoryData = new();
+	private List<AnalyticsReport> departmentData = new();
+	private List<AnalyticsReport> statusData = new();
+	private List<ChartSeries> departmentSeries = new();
+	private FluctuationReport _fluctuationData = new();
+	private string[] GetStatusLabels() => statusData.Select(x => GetFriendlyGroupName(x.GroupName)).ToArray();
+	//DateRange (mặc định lấy 30 ngày gần nhất)
+	private MudBlazor.DateRange _dateRange = new MudBlazor.DateRange(DateTime.Now.AddMonths(-1), DateTime.Now);
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			var catTask = ReportService.GetCategoryAnalyticsAsync();
+			var depTask = ReportService.GetDepartmentAnalyticsAsync();
+			var staTask = ReportService.GetStatusAnalyticsAsync();
+			var fluTask = ReportService.GetFluctuationReportAsync(_dateRange.Start, _dateRange.End);
+
+			await Task.WhenAll(catTask, depTask, staTask, fluTask);
+
+			categoryData = await catTask;
+			departmentData = await depTask;
+			statusData = await staTask;
+			_fluctuationData = await fluTask; 
+
+			departmentSeries.Clear();
+			departmentSeries.Add(new ChartSeries
+			{
+				Name = "Tổng giá trị",
+				Data = departmentData.Select(x => (double)x.TotalValue).ToArray()
+			});
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Lỗi: {ex.Message}");
+		}
+	}
+
+	private async Task LoadFluctuationData()
+	{
+		if (_dateRange.Start.HasValue && _dateRange.End.HasValue)
+		{
+			_fluctuationData = await ReportService.GetFluctuationReportAsync(_dateRange.Start, _dateRange.End);
+			StateHasChanged();
+		}
+	}
+
+	private string GetFriendlyGroupName(string groupName)
+	{
+		if (string.IsNullOrEmpty(groupName)) return "Khác";
+
+		return groupName switch
+		{
+			// Nhóm Trạng thái (Status-Analytics)
+			"SanSang" => "Sẵn sàng sử dụng",
+			"DangSuDung" => "Đang sử dụng",
+			"HongHoc" => "Hỏng hóc / Lỗi",
+			"ThanhLy" => "Thanh lý",
+			"Mat" => "Mất",
+			// Nếu không khớp, tự động tách chữ PascalCase (VD: DangSuDung -> Dang Su Dung)
+			_ => System.Text.RegularExpressions.Regex.Replace(groupName, "([a-z])([A-Z])", "$1 $2")
+		};
+	}
+}

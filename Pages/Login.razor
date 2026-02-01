@@ -1,0 +1,205 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@inject AuthenticationStateProvider AuthStateProvider
+
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Login</PageTitle>
+<div class="login-page-bg">
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-4 center">
+    <MudPaper Class="pa-8 login-glass-card" 
+              Elevation="3" 
+              Style="border-radius: 20px; font-family: 'Roboto', sans-serif;">
+        <div class="d-flex justify-center mb-4">
+            <MudImage Src="logo.png" Alt="ICSP Logo" Width="100" Height="100" ObjectFit="ObjectFit.Contain" />
+        </div>
+        
+        <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center" 
+                 Style="font-family: 'Roboto'; font-weight: 600;">ICSP Việt Nam</MudText>
+<MudForm @ref="_form">
+
+<MudTextField @bind-Value="username"
+              Label="Username"
+              Required="true"
+              RequiredError="Username không được để trống"
+              Variant="Variant.Outlined"
+              Class="mb-4 custom-border" />
+
+<MudTextField @bind-Value="password"
+              Label="Password"
+              Required="true"
+              RequiredError="Password không được để trống"
+              Variant="Variant.Outlined"
+              InputType="@_passwordInput"
+              Class="mb-3 custom-border"
+              Adornment="Adornment.End"
+              AdornmentIcon="@_passwordInputIcon"
+              OnAdornmentClick="TogglePasswordVisibility" />
+
+</MudForm>
+
+
+<MudButton Variant="Variant.Filled" 
+           Color="Color.Primary" 
+           FullWidth="true" 
+           Class="mt-4 py-3 login-btn shadow-primary" 
+           Style="font-family: 'Roboto'; font-weight: 500; text-transform: none; background-color: #169dca; color: white;"
+           OnClick="Submit" 
+           Disabled="@_processing">
+    @if (_processing)
+    {
+        <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+        <MudText Class="ms-2">Đang xử lý...</MudText>
+    }
+    else
+    {
+        <MudIcon Icon="@Icons.Material.Filled.Login" Class="me-2" />
+        <MudText>Đăng nhập</MudText>
+    }
+</MudButton>
+
+        <div class="divider-container my-5">
+            <div class="divider-line"></div>
+            <span class="divider-text">Chào Mừng</span>
+            <div class="divider-line"></div>
+        </div>
+
+        <MudText Align="Align.Center" Typo="Typo.body2" Class="mt-4 grey-text" Style="font-family: 'Roboto';">
+Phần mềm 
+<MudText Typo="Typo.inherit" Style="font-family: 'Roboto'; font-weight: bold; color: #169dca !important; display: inline;">
+    Quản lý tài sản
+</MudText>        </MudText>
+
+        <MudText Typo="Typo.body2" Align="Align.Center" Class="mt-3 grey-text" Style="font-family: 'Roboto';">
+            Copyright 2025 <b>&copy; ICSP Việt Nam</b>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    bool _isShow;
+    private bool _processing = false;
+    InputType _passwordInput = InputType.Password;
+    string _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+    MudForm? _form;
+
+    void TogglePasswordVisibility() {
+        if (_isShow) {
+            _isShow = false;
+            _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+            _passwordInput = InputType.Password;
+        } else {
+            _isShow = true;
+            _passwordInputIcon = Icons.Material.Filled.Visibility;
+            _passwordInput = InputType.Text;
+        }
+    }
+
+    private async Task Submit()
+        {
+            await _form!.Validate();
+
+            if (!_form.IsValid)
+            {
+                Snackbar.Add("Vui lòng nhập đầy đủ thông tin!", Severity.Warning);
+                return;
+            }
+
+            // Bắt đầu hiệu ứng loading
+            _processing = true;
+
+            try 
+            {
+                await Task.Delay(1000);
+                var success = await AuthService.Login(username, password);
+
+                if (success)
+                {
+                    Snackbar.Add("Đăng nhập thành công!", Severity.Success);
+
+                    var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                    var user = authState.User;
+
+                    Navigation.NavigateTo(
+                        user.IsInRole("Admin")
+                            ? "/managerReport"
+                            : "/profile"
+                    );
+                }
+
+                else
+                {
+                    Snackbar.Add("Sai tài khoản hoặc mật khẩu!", Severity.Error);
+                }
+            }
+            finally 
+            {
+                _processing = false;
+            }
+        }
+
+}
+
+<style>
+
+    .login-page-bg {
+        background-image: url("1.jpg");
+
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Màu viền lúc bình thường */
+    .custom-border .mud-input-outlined-border {
+        border-color: #d2c9c9 !important;
+    }
+    
+    /* Màu viền khi click vào (Focus) */
+    .custom-border.mud-input-focus .mud-input-outlined-border {
+        border-color: #169dca !important;
+    }
+    .login-glass-card {
+        background: rgba(255, 255, 255, 0.95); /* bg-white/95 */
+        backdrop-filter: blur(16px); /* backdrop-blur-lg */
+        border-radius: 1.5rem; /* rounded-3xl */
+        padding: 2.5rem;
+        border: 1px solid rgba(255, 255, 255, 0.2); /* border-white/20 */
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); /* shadow-2xl */
+    }
+
+    .login-btn:hover {
+        background-color: #1289b3 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 15px -3px rgba(22, 157, 202, 0.4) !important;
+    }
+    .divider-container {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .divider-line {
+        flex: 1;
+        height: 1px;
+        background-color: #c7c7c7; 
+    }
+
+    .divider-text {
+        margin: 0 15px;
+        color: #7f7d7d; /* Màu chữ "hoặc" */
+        font-size: 0.9rem;
+        font-family: 'Roboto', sans-serif;
+    }
+</style>

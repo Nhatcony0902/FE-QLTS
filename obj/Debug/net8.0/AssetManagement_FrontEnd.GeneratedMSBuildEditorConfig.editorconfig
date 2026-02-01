@@ -1,0 +1,254 @@
+is_global = true
+build_property.EnableAotAnalyzer = 
+build_property.EnableSingleFileAnalyzer = 
+build_property.EnableTrimAnalyzer = false
+build_property.IncludeAllContentForSelfExtract = 
+build_property.MudDebugAnalyzer = 
+build_property.MudAllowedAttributePattern = 
+build_property.MudAllowedAttributeList = 
+build_property.TargetFramework = net8.0
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v8.0
+build_property.TargetPlatformMinVersion = 
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.ProjectTypeGuids = 
+build_property.InvariantGlobalization = false
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = browser
+build_property.RootNamespace = AssetManagement_FrontEnd
+build_property.RootNamespace = AssetManagement_FrontEnd
+build_property.ProjectDir = C:\Users\Admin\Desktop\learn_csharp-feature-frontend-team01\src\AssetManagement_FrontEnd\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = false
+build_property.RazorLangVersion = 8.0
+build_property.SupportLocalizedComponentNames = 
+build_property.GenerateRazorMetadataSourceChecksumAttributes = 
+build_property.MSBuildProjectDirectory = C:\Users\Admin\Desktop\learn_csharp-feature-frontend-team01\src\AssetManagement_FrontEnd
+build_property._RazorSourceGeneratorDebug = 
+build_property.EffectiveAnalysisLevelStyle = 8.0
+build_property.EnableCodeStyleSeverity = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/App.razor]
+build_metadata.AdditionalFiles.TargetPath = QXBwLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/CreateInventoryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcQ3JlYXRlSW52ZW50b3J5RGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/InventoryList.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcSW52ZW50b3J5TGlzdC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaAddHandover.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YUFkZEhhbmRvdmVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaAddRecovery.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YUFkZFJlY292ZXJ5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaAddTransfer.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YUFkZFRyYW5zZmVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaHandover.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YUhhbmRvdmVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaHistory.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YUhpc3RvcnkucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaPrintHandover.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YVByaW50SGFuZG92ZXIucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaPrintRecovery.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YVByaW50UmVjb3ZlcnkucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaPrintTransfer.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YVByaW50VHJhbnNmZXIucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaRecovery.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YVJlY292ZXJ5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/KivaTransfer.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcS2l2YVRyYW5zZmVyLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/PrintInventoryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcUHJpbnRJbnZlbnRvcnlEaWFsb2cucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetBackUp/UpdateInventoryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRCYWNrVXBcVXBkYXRlSW52ZW50b3J5RGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AddHandoverDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBZGRIYW5kb3ZlckRpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AddRecoveryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBZGRSZWNvdmVyeURpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AddTransferDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBZGRUcmFuc2ZlckRpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetAddDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldEFkZERpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetHandoverList.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldEhhbmRvdmVyTGlzdC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetHistoryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldEhpc3RvcnlEaWFsb2cucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetList.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldExpc3QucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetRecoveryList.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldFJlY292ZXJ5TGlzdC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/AssetTransferList.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xBc3NldFRyYW5zZmVyTGlzdC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/Disposal/AddNotificationDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xEaXNwb3NhbFxBZGROb3RpZmljYXRpb25EaWFsb2cucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/Disposal/Notification.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xEaXNwb3NhbFxOb3RpZmljYXRpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/PrintHandoverDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xQcmludEhhbmRvdmVyRGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/PrintRecoveryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xQcmludFJlY292ZXJ5RGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AssetPages/UpdateAssetDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXNzZXRQYWdlc1xVcGRhdGVBc3NldERpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AuthorizationPages/AdminPermissionDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = QXV0aG9yaXphdGlvblBhZ2VzXEFkbWluUGVybWlzc2lvbkRpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/AuthorizationPages/Authorization.razor]
+build_metadata.AdditionalFiles.TargetPath = QXV0aG9yaXphdGlvblBhZ2VzXEF1dGhvcml6YXRpb24ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/DepartmentPages/AddDepDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = RGVwYXJ0bWVudFBhZ2VzXEFkZERlcERpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/DepartmentPages/DepartmentList.razor]
+build_metadata.AdditionalFiles.TargetPath = RGVwYXJ0bWVudFBhZ2VzXERlcGFydG1lbnRMaXN0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/DepartmentPages/UpdateDepDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = RGVwYXJ0bWVudFBhZ2VzXFVwZGF0ZURlcERpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Layout/LoginLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XExvZ2luTGF5b3V0LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountKiva.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudEtpdmEucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/AccountDetailsDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcQWNjb3VudERldGFpbHNEaWFsb2cucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/ChangePasswordDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcQ2hhbmdlUGFzc3dvcmREaWFsb2cucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/ConfirmLockAccountDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcQ29uZmlybUxvY2tBY2NvdW50RGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/CreateUser.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcQ3JlYXRlVXNlci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/UpdateUser.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcVXBkYXRlVXNlci5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/CategoryDetailDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XENhdGVnb3J5RGV0YWlsRGlhbG9nLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/ConfirmDeleteCategoryDialog.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XENvbmZpcm1EZWxldGVDYXRlZ29yeURpYWxvZy5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/CreateCategory.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XENyZWF0ZUNhdGVnb3J5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/KivaCategory.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XEtpdmFDYXRlZ29yeS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/UpdateCategory.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XFVwZGF0ZUNhdGVnb3J5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/Home.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSG9tZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/Login.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcTG9naW4ucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/RedirectToLogin.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUmVkaXJlY3RUb0xvZ2luLnJhem9y
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/_Imports.razor]
+build_metadata.AdditionalFiles.TargetPath = X0ltcG9ydHMucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = 
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Layout/MainLayout.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE1haW5MYXlvdXQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-ma980vfrvl
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Layout/NavMenu.razor]
+build_metadata.AdditionalFiles.TargetPath = TGF5b3V0XE5hdk1lbnUucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-edxicypva3
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/DashBoardAccount.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcRGFzaEJvYXJkQWNjb3VudC5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-bnmmfsr900
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/AccountManagement/Profile.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQWNjb3VudE1hbmFnZW1lbnRcUHJvZmlsZS5yYXpvcg==
+build_metadata.AdditionalFiles.CssScope = b-gzqih0pzuq
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/CategoryManagement/DashBoardCategory.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcQ2F0ZWdvcnlNYW5hZ2VtZW50XERhc2hCb2FyZENhdGVnb3J5LnJhem9y
+build_metadata.AdditionalFiles.CssScope = b-pwcobkgwqk
+
+[C:/Users/Admin/Desktop/learn_csharp-feature-frontend-team01/src/AssetManagement_FrontEnd/Pages/ReportManagement/DashBoardReport.razor]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUmVwb3J0TWFuYWdlbWVudFxEYXNoQm9hcmRSZXBvcnQucmF6b3I=
+build_metadata.AdditionalFiles.CssScope = b-zgfp3zb0gp

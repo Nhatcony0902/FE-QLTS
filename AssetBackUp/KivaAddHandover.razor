@@ -1,0 +1,443 @@
+@inject KivaHandoverService KivaHandoverService
+
+@inject ISnackbar Snackbar
+
+<MudDialog Color="Color.Tertiary">
+    <DialogContent>
+        <div class="pa-0">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="pb-10" Gutters="false" Style="max-height: 80vh; overflow-y: auto;">
+                <div class="header-containerx">
+                    <MudToolBar DisableGutters="true" Class="px-4 custom-toolbarx">
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Large" Class="mr-3 text-white zooming-icon" 
+                                    Style="animation-duration: 2s;"/>
+                            <div class="d-flex flex-column">
+                                <MudText Typo="Typo.h6" Class="header-title">Tạo phiếu bàn giao tài sản</MudText>
+                                <MudText Typo="Typo.caption" Class="header-subtitle">Nhập thông tin tài sản cần bàn giao</MudText>
+                            </div>
+                        </div>
+                        <MudSpacer />
+                    </MudToolBar>
+                </div>
+                
+                <MudForm @ref="form" Class="rounded-formx">
+                    <MudGrid Spacing="3">
+
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="int"
+                                    Label="Bộ phận"
+                                    Value="model.DepartmentId"
+                                    ValueChanged="OnDepartmentChanged"
+                                    Variant="Variant.Outlined"
+                                    Class="bold-label">
+
+                                <MudSelectItem Value="0">- - Chọn bộ phận - -</MudSelectItem>
+
+                                @foreach (var dept in _departments)
+                                {
+                                    <MudSelectItem Value="@dept.id">
+                                        @dept.departmentName
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="string"
+                                    Label="Nhân viên được bàn giao"
+                                    @bind-Value="model.ToUserId"
+                                    Variant="Variant.Outlined"
+                                    Class="bold-label"
+                                    Disabled="@(!_users.Any())">
+
+                                @foreach (var user in _users)
+                                {
+                                    <MudSelectItem Value="@user.Id">
+                                        @user.FullName (@user.Usename)
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12">
+<MudSelect T="int"
+           Label="Chọn tài sản"
+           MultiSelection="true"
+           SelectedValues="_selectedAssetIds"
+           SelectedValuesChanged="OnAssetsSelectedChanged"
+           Variant="Variant.Outlined"
+           Class="bold-label"
+           Disabled="@(!_assets.Any())"
+           MultiSelectionTextFunc="@(new Func<List<string>, string>(GetMultiSelectionText))">
+
+    @foreach (var asset in _assets)
+    {
+        <MudSelectItem T="int" Value="@asset.AssetId">
+            @asset.AssetName (@asset.AssetCode)
+        </MudSelectItem>
+    }
+</MudSelect>
+
+                            
+                            @if (_selectedAssetIds.Any())
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Info" Class="mt-2">
+                                    Đã chọn @_selectedAssetIds.Count() tài sản
+                                </MudText>
+                            }
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTextField Label="Mục đích bàn giao"
+                                        @bind-Value="model.Purpose"
+                                        Variant="Variant.Outlined"
+                                        FullWidth 
+                                        Class="bold-label"/>
+                        </MudItem>
+
+
+                        <MudItem xs="12">
+                            <MudTextField Label="Ghi chú"
+                                        @bind-Value="model.Note"
+                                        Variant="Variant.Outlined"
+                                        Lines="2"
+                                        FullWidth 
+                                        Class="bold-label"/>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+
+                <MudItem xs="12">
+                    <div class="action-buttonsx">
+                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Color="Color.Info" Size="Size.Large" Class="btn-modern btn-save" OnClick="SaveAndNew">
+                            Lưu và thêm mới
+                        </MudButton>
+                        <MudButton Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Color="Color.Info" Size="Size.Large" Class="btn-modern btn-save2" OnClick="SaveAndClose">
+                            Lưu và thoát ra
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Close" Color="Color.Error" Size="Size.Large" Class="btn-modern btn-cancel" OnClick="Cancel">
+                            Hủy bỏ
+                        </MudButton>
+                    </div>
+                </MudItem>
+            </MudContainer>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+
+    private bool _expanded = false;
+    MudForm form;
+    private bool _isSaving = false;
+    private string _saveMode = "";
+
+    private KivaHandoverService.CreateMultipleHandoverRequest model
+    = new();
+
+    
+    private List<KivaDepartment> _departments = new();
+    private List<DepartmentUser> _users = new();
+    private List<KivaHandoverService.AssetDto> _assets = new();
+    private IEnumerable<int> _selectedAssetIds = new List<int>();
+
+    private string GetMultiSelectionText(List<string> selectedValues)
+    {
+        if (!selectedValues.Any())
+            return "- - Chọn tài sản - -";
+        
+        if (selectedValues.Count == 1)
+            return $"Đã chọn 1 tài sản";
+        
+        return $"Đã chọn {selectedValues.Count} tài sản";
+    }
+
+    private void ResetForm()
+    {
+        model = new KivaHandoverService.CreateMultipleHandoverRequest();
+        _selectedAssetIds = new List<int>();
+        _users.Clear();
+        _assets.Clear();
+        form.ResetValidation();
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+private void OnAssetsSelectedChanged(IEnumerable<int> selected)
+{
+    _selectedAssetIds = selected.ToList();
+
+    // Sắp xếp lại: asset đã chọn -> lên đầu
+    _assets = _assets
+        .OrderByDescending(a => _selectedAssetIds.Contains(a.AssetId))
+        .ThenBy(a => a.AssetName) // phụ: giữ cho list gọn gàng
+        .ToList();
+}
+
+private async Task SaveAndClose()
+{
+    _saveMode = "close";
+    _isSaving = true;
+
+    try
+    {
+        if (!await HandleSave())
+            return;
+
+        Snackbar.Add(
+            $"Tạo thành công {_selectedAssetIds.Count()} phiếu bàn giao!",
+            Severity.Success
+        );
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add(
+            "Tài khoản không có quyền để thực hiện",
+            Severity.Error
+        );
+        _isSaving = false;
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add(ex.Message, Severity.Error);
+        _isSaving = false;
+    }
+}
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var allDepartments = await KivaHandoverService.GetDepartmentAsync();
+            _departments = allDepartments
+                .Where(d => d.departmentStatus == 1)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+private async Task OnDepartmentChanged(int departmentId)
+{
+    model.DepartmentId = departmentId;
+    model.ToUserId = null;
+    _selectedAssetIds = new List<int>();
+
+    _users.Clear();
+    _assets.Clear();
+
+    if (departmentId == 0)
+        return;
+
+    try
+    {
+        var userTask = KivaHandoverService.GetUsersByDepartmentAsync(departmentId);
+        var assetTask = KivaHandoverService.GetAssetsByDepartmentAsync(departmentId);
+
+        await Task.WhenAll(userTask, assetTask);
+
+        // Lọc nhân viên Active
+        _users = (await userTask)
+            .Where(u => u.Status == "Active")
+            .ToList();
+
+        _assets = (await assetTask)
+            .Where(a => a.Status == "Sẵn sàng") 
+            .ToList();
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add(ex.Message, Severity.Error);
+    }
+}
+
+private async Task<bool> HandleSave()
+{
+    await form.Validate();
+    if (!form.IsValid)
+        return false;
+
+    if (!_selectedAssetIds.Any())
+    {
+        Snackbar.Add("Vui lòng chọn ít nhất 1 tài sản", Severity.Warning);
+        return false;
+    }
+
+    if (model.DepartmentId == 0 || string.IsNullOrEmpty(model.ToUserId))
+    {
+        Snackbar.Add("Vui lòng chọn bộ phận và nhân viên nhận", Severity.Warning);
+        return false;
+    }
+
+    model.AssetIds = _selectedAssetIds.ToList();
+
+    var response = await KivaHandoverService.CreateMultipleHandoverAsync(model);
+
+    if (response == null || !response.success)
+    {
+        Snackbar.Add(
+            response?.errors?.detail ?? "Tạo phiếu bàn giao thất bại",
+            Severity.Error
+        );
+        return false;
+    }
+
+    return true;
+}
+
+
+private async Task SaveAndNew()
+{
+    _saveMode = "new";
+    _isSaving = true;
+
+    try
+    {
+        if (!await HandleSave())
+            return;
+
+        Snackbar.Add(
+            $"Tạo thành công {_selectedAssetIds.Count()} phiếu bàn giao!",
+            Severity.Success
+        );
+
+        ResetForm();
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add(
+            "Tài khoản không có quyền để thực hiện",
+            Severity.Error
+        );
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add(ex.Message, Severity.Error);
+    }
+    finally
+    {
+        _isSaving = false;
+    }
+}
+
+}
+
+<style>
+    .zooming-icon {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(255,255,255,0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+    }
+
+    .custom-toolbarx {
+        background: var(--mud-palette-tertiary) !important;
+        color: white !important;
+        border-radius: 8px 8px 0 0; 
+        height: 80px;
+        box-shadow: none; 
+    }
+
+    .header-title { font-weight: 700; letter-spacing: 0.5px; }
+    .header-subtitle { opacity: 0.9; font-style: italic; }
+
+    .rounded-formx {
+        background-color: #fff;
+        padding: 20px;
+        border-left: 1px solid #cecece;
+        border-right: 1px solid #cecece;
+        border-bottom: 1px solid #cecece;
+        border-top: none;
+        border-radius: 0px 0px 8px 8px;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    .action-buttonsx {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 0px;
+        padding-top: 24px;
+        padding-right: 24px;
+        border-top: 1px solid #eee;
+    }
+
+    .btn-modern {
+        border-radius: 12px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 5px 15px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save2 {
+        background: linear-gradient(135deg, #2560e0 0%, #4025bb 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save:hover, .btn-save2:hover { transform: translateY(-3px); filter: brightness(1.1); }
+
+    .btn-cancel {
+        border: 2px solid #ff5252 !important;
+        background-color: transparent !important;
+    }
+
+    .btn-cancel:hover { background-color: #fff1f1 !important; transform: translateY(-3px); }
+
+    .bold-label .mud-input-label { font-weight: 500 !important; }
+
+    .mud-dialog-content { padding: 0 !important; }
+
+    .header-containerx {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    .mud-dialog-title {
+        display: none !important;
+    }
+
+    .rounded-formx .mud-input-outlined fieldset,
+    .rounded-formx .mud-select-outlined fieldset,
+    .rounded-formx .mud-picker-outlined fieldset {
+        border-radius: 12px !important;
+    }
+
+    .rounded-formx .mud-input-outlined .mud-input-root,
+    .rounded-formx .mud-select-outlined .mud-input-root,
+    .rounded-formx .mud-picker-outlined .mud-input-root {
+        border-radius: 12px !important;
+    }
+
+    .mud-dialog {
+        border-radius: 8px !important;
+        overflow: hidden;
+    }
+
+    .mud-dialog-content {
+        border-radius: 8px !important;
+    }
+
+    .mud-dialog .mud-dialog-container {
+        border-radius: 8px !important;
+    }
+</style>

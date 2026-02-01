@@ -1,0 +1,350 @@
+@inject DepartmentService DepartmentService
+@inject ISnackbar Snackbar
+
+<MudDialog Color="Color.Tertiary">
+    <DialogContent>
+        <div class="pa-0">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="pb-10" Gutters="false" Style="max-height: 80vh; overflow-y: auto;">
+                <div class="header-containerx">
+                    <MudToolBar DisableGutters="true" Class="px-4 custom-toolbarx">
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.Add" Size="Size.Large" Class="mr-3 text-white zooming-icon" 
+                                    Style="animation-duration: 2s;"/>
+                            <div class="d-flex flex-column">
+                                <MudText Typo="Typo.h6" Class="header-title">Thêm mới bộ phận</MudText>
+                                <MudText Typo="Typo.caption" Class="header-subtitle">Nhập thông tin bộ phận cần thêm mới</MudText>
+                            </div>
+                        </div>
+                        <MudSpacer />
+                    </MudToolBar>
+                </div>
+                
+                <MudForm Class="rounded-formx">
+                    <MudGrid Spacing="3">
+                        <MudItem xs="12" sm="6">
+                            <MudTextField T="string" 
+                                        Label="Tên bộ phận" 
+                                        @bind-Value="departmentModel.departmentName" 
+                                        Variant="Variant.Outlined" 
+                                        Required="true"
+                                        RequiredError="Vui lòng nhập tên bộ phận"
+                                        Class="bold-label"/>
+                        </MudItem>
+                        
+                        <MudItem xs="12" sm="6">
+<MudSelect T="int" 
+           @bind-Value="departmentModel.departmentStatus" 
+           Label="Trạng thái" 
+           Variant="Variant.Outlined"
+           Required="true">
+    <MudSelectItem T="int" Value="1">Hoạt động</MudSelectItem>
+    <MudSelectItem T="int" Value="2">Ngừng hoạt động</MudSelectItem>
+</MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTextField T="string" 
+                                        Label="Mô tả" 
+                                        @bind-Value="departmentModel.description" 
+                                        Variant="Variant.Outlined" 
+                                        FullWidth="true"
+                                        Lines="3" 
+                                        Class="bold-label"/>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+
+                <MudItem xs="12">
+                    <div class="action-buttonsx">
+                        <MudButton Variant="Variant.Filled" 
+                                  StartIcon="@Icons.Material.Filled.Save" 
+                                  Color="Color.Info" 
+                                  Size="Size.Large" 
+                                  Class="btn-modern btn-save" 
+                                  OnClick="SaveAndNew"
+                                  Disabled="@_isSaving">
+                            @if (_isSaving && _saveMode == "new")
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2"/>
+                            }
+                            Lưu và thêm mới
+                        </MudButton>
+                        <MudButton Variant="Variant.Filled" 
+                                  StartIcon="@Icons.Material.Filled.Save" 
+                                  Color="Color.Info" 
+                                  Size="Size.Large" 
+                                  Class="btn-modern btn-save2" 
+                                  OnClick="SaveAndClose"
+                                  Disabled="@_isSaving">
+                            @if (_isSaving && _saveMode == "close")
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2"/>
+                            }
+                            Lưu và thoát ra
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" 
+                                  StartIcon="@Icons.Material.Filled.Close" 
+                                  Color="Color.Error" 
+                                  Size="Size.Large" 
+                                  Class="btn-modern btn-cancel" 
+                                  OnClick="Cancel"
+                                  Disabled="@_isSaving">
+                            Hủy bỏ
+                        </MudButton>
+                    </div>
+                </MudItem>
+            </MudContainer>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter]
+public EventCallback OnDepartmentAdded { get; set; }
+
+
+    private bool _isSaving = false;
+    private string _saveMode = "";
+    private KivaDepartment departmentModel = new KivaDepartment()
+    {
+        departmentStatus = 1 // Giá trị mặc định
+    };
+
+    private void Cancel() => MudDialog.Cancel();
+    
+private async Task SaveAndNew()
+{
+    if (!ValidateForm()) return;
+
+    _saveMode = "new";
+    _isSaving = true;
+
+    try
+    {
+        var newDepartment = new KivaDepartment
+        {
+            departmentName = departmentModel.departmentName,
+            departmentStatus = departmentModel.departmentStatus,
+            description = departmentModel.description
+        };
+
+        await DepartmentService.CreateDepartmentAsync(newDepartment);
+
+        await OnDepartmentAdded.InvokeAsync();
+
+        Snackbar.Add("Thêm bộ phận thành công!", Severity.Success);
+
+        // reset form
+        departmentModel = new KivaDepartment
+        {
+            departmentStatus = 1
+        };
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add(
+            "Tài khoản không có quyền để thực hiện",
+            Severity.Error
+        );
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add($"Lỗi khi thêm bộ phận: {ex.Message}", Severity.Error);
+    }
+    finally
+    {
+        _isSaving = false;
+    }
+}
+
+
+private async Task SaveAndClose()
+{
+    if (!ValidateForm()) return;
+
+    _saveMode = "close";
+    _isSaving = true;
+
+    try
+    {
+        var newDepartment = new KivaDepartment
+        {
+            departmentName = departmentModel.departmentName,
+            departmentStatus = departmentModel.departmentStatus,
+            description = departmentModel.description
+        };
+
+        await DepartmentService.CreateDepartmentAsync(newDepartment);
+
+        await OnDepartmentAdded.InvokeAsync();
+
+        Snackbar.Add("Thêm bộ phận thành công!", Severity.Success);
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add(
+            "Tài khoản không có quyền để thực hiện",
+            Severity.Error
+        );
+        _isSaving = false;
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add($"Lỗi khi thêm bộ phận: {ex.Message}", Severity.Error);
+        _isSaving = false;
+    }
+}
+
+
+private bool ValidateForm()
+{
+    if (string.IsNullOrWhiteSpace(departmentModel.departmentName))
+    {
+        Snackbar.Add("Vui lòng nhập tên bộ phận", Severity.Warning);
+        return false;
+    }
+
+    // departmentStatus là int
+    if (departmentModel.departmentStatus != 1 && departmentModel.departmentStatus != 2)
+    {
+        Snackbar.Add("Vui lòng chọn trạng thái", Severity.Warning);
+        return false;
+    }
+
+    return true;
+}
+
+
+    public class DepartmentModel
+    {
+        public string DepartmentName { get; set; }
+        public string DepartmentStatus { get; set; }
+        public string Description { get; set; }
+    }
+}
+
+<style>
+    /* TOÀN BỘ CSS ĐƯỢC GIỮ NGUYÊN */
+    .zooming-icon {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(255,255,255,0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+    }
+
+    .custom-toolbarx {
+        background: var(--mud-palette-tertiary) !important;
+        color: white !important;
+        border-radius: 8px 8px 0 0; 
+        height: 80px;
+        box-shadow: none; 
+    }
+
+    .header-title { font-weight: 700; letter-spacing: 0.5px; }
+    .header-subtitle { opacity: 0.9; font-style: italic; }
+    .expand-btn { background-color: rgba(255,255,255,0.2) !important; }
+    .expand-btn:hover { background-color: rgba(255,255,255,0.4) !important; }
+
+    .rounded-formx {
+        background-color: #fff;
+        padding: 20px;
+        border-left: 1px solid #cecece;
+        border-right: 1px solid #cecece;
+        border-bottom: 1px solid #cecece;
+        border-top: none;
+        border-radius: 0px 0px 8px 8px;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    .action-buttonsx {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 0px;
+        padding-top: 24px;
+        padding-right: 24px;
+        border-top: 1px solid #eee;
+    }
+
+    .btn-modern {
+        border-radius: 12px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 5px 15px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save2 {
+        background: linear-gradient(135deg, #2560e0 0%, #4025bb 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save:hover, .btn-save2:hover { transform: translateY(-3px); filter: brightness(1.1); }
+
+    .btn-cancel {
+        border: 2px solid #ff5252 !important;
+        background-color: transparent !important;
+    }
+
+    .btn-cancel:hover { background-color: #fff1f1 !important; transform: translateY(-3px); }
+
+    .bold-label .mud-input-label { font-weight: 500 !important; }
+
+    .mud-dialog-content { padding: 0 !important; }
+
+    /* Đảm bảo toolbar sát mép trên */
+    .header-containerx {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    .mud-dialog-title {
+        display: none !important;
+    }
+
+    /* Bo góc cho TẤT CẢ các input variant Outlined trong dialog */
+    .rounded-formx .mud-input-outlined fieldset,
+    .rounded-formx .mud-select-outlined fieldset,
+    .rounded-formx .mud-picker-outlined fieldset {
+        border-radius: 12px !important;
+    }
+
+    .rounded-formx .mud-input-outlined .mud-input-root,
+    .rounded-formx .mud-select-outlined .mud-input-root,
+    .rounded-formx .mud-picker-outlined .mud-input-root {
+        border-radius: 12px !important;
+    }
+
+    /* Bo góc cho toàn bộ Dialog */
+    .mud-dialog {
+        border-radius: 8px !important;
+        overflow: hidden;
+    }
+
+    /* Bo góc cho phần content của dialog */
+    .mud-dialog-content {
+        border-radius: 8px !important;
+    }
+
+    /* Bo góc cho container bên trong */
+    .mud-dialog .mud-dialog-container {
+        border-radius: 8px !important;
+    }
+</style>

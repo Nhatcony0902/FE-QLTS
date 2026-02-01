@@ -1,0 +1,92 @@
+<style >
+/* Thanh tìm kiếm */
+.search-container {
+    position: relative;
+    width: 250px;  
+    
+}
+
+.search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #adb5bd;
+}
+
+.search-input {
+    padding-left: 45px;
+    background-color: #f8f9fa;
+    border: none;
+    border-radius: 50px;
+    height: 40px;
+}
+
+
+.btn-add-type {
+    background: linear-gradient(90deg, #5c7cfa, #845ef7);
+    border: none;
+}
+
+/* Dropdown sắp xếp */
+.sort-select {
+    border-radius: 10px;
+    border: none;
+    font-weight: bold;
+    font-size: 0.85rem;
+    padding-right: 35px;
+}
+
+/* Badge trạng thái */
+.badge-status {
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+.status-active {
+    background-color: #c3fae8;
+    color: #0ca678;
+    border: 1px solid #96f2d7;
+}
+
+.status-inactive {
+    background-color: #fff5f5;
+    color: #ff6b6b;
+    border: 1px solid #ffc9c9;
+}
+
+/* Nút Tùy chọn màu xanh lá neon */
+.btn-action-dropdown {
+    background-color: #00ff88; 
+    color: #1a1a1a !important;
+    border: none;
+    font-weight: bold;
+    font-size: 0.85rem;
+}
+
+/* Bảng */
+.custom-table thead th {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.custom-pagination .page-item.active .page-link {
+    background-color: #5c7cfa;
+    color: white;
+}
+
+.hover-menu-item:hover {
+    background-color: rgba(0, 0, 0, 0.03) !important;
+    transition: all 0.2s ease;
+}
+
+.btn-hover-effect:hover {
+    background-color: #f8f9fa;
+    border-color: #dee2e6;
+    transform: translateY(-1px);
+}
+
+</style >
+</style >

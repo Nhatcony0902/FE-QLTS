@@ -1,0 +1,47 @@
+/* Card tổng quát cho các con số thống kê */
+.report-stat-card {
+    border-radius: 12px;
+    border: 1px solid #E0E0E0;
+    background-color: white;
+}
+
+    .report-stat-card.total-bg {
+        background-color: #D9D3D3;
+    }
+
+/* Container chứa con số */
+.stat-number-wrapper {
+    margin-top: 8px;
+    padding: 4px 24px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Các màu sắc trạng thái */
+.bg-unresolved {
+    background-color: #FFF9C4;
+}
+
+.bg-processing {
+    background-color: #A0FFFF;
+}
+
+.bg-resolved {
+    background-color: #96FF86;
+}
+
+.bg-white {
+    background-color: #FFFFFF;
+}
+
+.stat-title {
+    font-weight: 600;
+    color: #1A1A1A;
+}
+
+.stat-value {
+    font-weight: bold;
+    color: #000;
+}

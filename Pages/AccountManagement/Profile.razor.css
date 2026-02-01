@@ -1,0 +1,28 @@
+<style >
+.rounded-xl {
+    border-radius: 20px !important;
+}
+
+.fw-bold {
+    font-weight: 700 !important;
+}
+
+.info-group {
+    padding: 16px;
+    background-color: var(--mud-palette-background-grey);
+    border-radius: 12px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+}
+
+    .info-group:hover {
+        background-color: white;
+        border-color: var(--mud-palette-primary);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+.text-transform-none {
+    text-transform: none !important;
+}
+
+</style >

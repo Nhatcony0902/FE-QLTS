@@ -1,0 +1,1544 @@
+@page "/asset-list"
+@inject AuthenticationStateProvider AuthProvider
+@inject AssetService AssetService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<div class="asset-page-root">
+
+    <div class="asset-title-bar mt-0 px-4">
+        <div class="title-badge d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.AccountBalanceWallet"
+                    Size="Size.Medium"
+                    Style="color: #169dca;"
+                    Class="mr-2" />
+            <MudText Class="header-title"
+                    Style="white-space: nowrap; font-size: 1.1rem; color: #169dca;">
+                Danh sách tài sản
+            </MudText>
+        </div>
+
+        <div class="d-flex align-center gap-2">
+            <AuthorizeView Roles="Admin">
+                <Authorized>
+                    <MudButton Variant="Variant.Filled"
+                            Color="Color.Tertiary"
+                            StartIcon="@Icons.Material.Filled.Add"
+                            Size="Size.Medium"
+                            Class="btn-add-asset"
+                            OnClick="OpenAddDialog">
+                        Thêm tài sản
+                    </MudButton>
+                </Authorized>
+            </AuthorizeView>
+
+            <MudTooltip Text="@(_hideToolbar ? "Hiện thanh công cụ" : "Ẩn thanh công cụ")">
+                <MudIconButton Icon="@(_hideToolbar ? Icons.Material.Filled.Fullscreen : Icons.Material.Filled.FullscreenExit)" 
+                              Color="Color.Default" 
+                              Size="Size.Medium"
+                              OnClick="ToggleToolbar"
+                              Class="toggle-toolbar-btn" />
+            </MudTooltip>
+        </div>
+    </div>
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-0 pb-4" Gutters="false">
+        <!-- Toolbar với hiệu ứng trượt -->
+        <div class="toolbar-container @(_hideToolbar ? "hidden" : "")">
+            <div class="header-container">
+                <div class="custom-header-wrapper px-0">
+                    <div class="d-flex align-center w-100 gap-4">
+                        @if (_selectedItems.Count >= 2)
+                        {
+                            <div class="selection-bar ps-3 d-flex align-center">
+                                <div class="d-flex align-center">
+                                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Class="mr-2" Size="Size.Small" />
+                                    <MudText Typo="Typo.body2" Style="color: #413e3e; font-weight: 600;" Class="mr-2">
+                                        Đã chọn: <span style="color: #18c38d; font-size: 1rem;">@_selectedItems.Count</span> bộ phận
+                                    </MudText>
+                                </div>
+                                
+                                <div class="d-flex gap-2">
+                                    <MudButton Variant="Variant.Outlined" 
+                                              Color="Color.Default" 
+                                              Size="Size.Small"
+                                              StartIcon="@Icons.Material.Filled.Clear"
+                                              Class="btn-check"
+                                              OnClick="ClearSelection">
+                                        Bỏ chọn
+                                    </MudButton>
+                                    <MudButton Variant="Variant.Filled" 
+                                              Color="Color.Error" 
+                                              Size="Size.Small"
+                                              StartIcon="@Icons.Material.Filled.Delete"
+                                              Class="btn-check"
+                                              OnClick="DeleteSelectedAssets">
+                                        Xóa
+                                    </MudButton>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flex-grow-1 ps-3" style="max-width: 300px;">
+                                <MudTextField T="string" 
+                                            Placeholder="Nhập thông tin để tìm kiếm" 
+                                            Value="_searchText"
+                                            ValueChanged="OnSearch"
+                                            DebounceInterval="500"
+                                            Clearable="true"
+                                            Variant="Variant.Outlined" 
+                                            Margin="Margin.Dense"
+                                            Adornment="Adornment.Start"
+                                            AdornmentIcon="@Icons.Material.Filled.Search"
+                                            Immediate="true"
+                                            Class="header-search-input"
+                                            Underline="false"
+                                            Style="background-color: rgb(255, 255, 255);"/>
+                            </div>
+
+                            <div class="flex-grow-1"></div>
+
+                            <div class="flex-grow-1" style="max-width: 200px;">
+                                <MudSelect T="int?" 
+                                        Variant="Variant.Outlined" 
+                                        Margin="Margin.Dense"
+                                        Dense="true"
+                                        Value="_departmentIdFilter"
+                                        ValueChanged="OnDepartmentChanged"
+                                        Clearable="true"
+                                        AnchorOrigin="Origin.BottomLeft"
+                                        TransformOrigin="Origin.TopLeft"
+                                        Style="background-color: white;">
+                                    <MudSelectItem T="int?" Value="null">Bộ phận</MudSelectItem>
+                                    @foreach (var dep in _departments)
+                                    {
+                                        <MudSelectItem T="int?" Value="@dep.id">@dep.departmentName</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </div>
+
+                            <!-- Dropdown lọc theo người dùng (chỉ hiện với Admin) -->
+                            <AuthorizeView Roles="Admin">
+                                <Authorized>
+                                    <div class="flex-grow-1" style="max-width: 200px;">
+                                        <MudSelect T="string" 
+                                                Variant="Variant.Outlined" 
+                                                Margin="Margin.Dense"
+                                                Dense="true"
+                                                Value="_userIdFilter"
+                                                ValueChanged="OnUserChanged"
+                                                Clearable="true"
+                                                AnchorOrigin="Origin.BottomLeft"
+                                                TransformOrigin="Origin.TopLeft"
+                                                Style="background-color: white;">
+                                            <MudSelectItem T="string" Value="null">Người dùng</MudSelectItem>
+                                            @foreach (var user in _users)
+                                            {
+                                                <MudSelectItem T="string" Value="@user.Id">@user.Username</MudSelectItem>
+                                            }
+                                        </MudSelect>
+                                    </div>
+                                </Authorized>
+                            </AuthorizeView>
+
+                            <div class="flex-grow-1 pe-3" style="max-width: 200px;">
+                                <MudSelect T="int?" 
+                                        Variant="Variant.Outlined" 
+                                        Margin="Margin.Dense"
+                                        Dense="true"
+                                        Value="_categoryIdFilter"
+                                        ValueChanged="OnCategoryChanged"
+                                        Clearable="true"
+                                        AnchorOrigin="Origin.BottomLeft"
+                                        TransformOrigin="Origin.TopLeft"
+
+                                        Style="background-color: white;">
+                                    <MudSelectItem T="int?" Value="null">Loại tài sản</MudSelectItem>
+                                    @foreach (var cat in _categories)
+                                    {
+                                        <MudSelectItem T="int?" Value="@cat.categoryId">@cat.categoryName</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <MudForm Class="rounded-form">
+            <MudTable ServerData="ServerReload" 
+                    @ref="_table"
+                    MultiSelection="@IsAdmin" 
+                    @bind-SelectedItems="_selectedItems"
+                    SelectOnRowClick="false"
+                    FixedHeader="true"
+                    Hover="true" 
+                    Bordered="true" 
+                    Dense="true" 
+                    Striped="true" 
+                    T="Asset"
+                    RowClassFunc="@SelectedRowClassFunc"
+                    OnRowClick="@HandleRowClick"
+                    Elevation="0" 
+                    Height="@(_hideToolbar ? "349px" : "286px")"
+                    Class="@($"custom-table-header {(IsAdmin ? "table-admin" : "table-user")}")">
+                <HeaderContent>
+                    <MudTh Style="text-align: center;">Mã</MudTh>
+                    <MudTh Style="text-align:center;">
+                        <div class="d-flex align-center justify-center gap-1 sort-header">
+                            <span>Tên tài sản</span>
+                        </div>
+                    </MudTh>
+                    <MudTh Style="text-align: center;">Người sử dụng</MudTh>
+                    <MudTh Style="text-align: center;">Nguyên giá</MudTh>
+                    <MudTh Style="text-align: center;">Ngày mua</MudTh>
+                    
+                    <MudTh Style="text-align: center;">
+                        <MudMenu Dense="true"
+                                AnchorOrigin="Origin.BottomCenter"
+                                TransformOrigin="Origin.TopCenter">
+                            <ActivatorContent>
+                                <div class="d-flex align-center justify-center gap-1 status-header-filter">
+                                    <span style="font-weight: bold;">Trạng thái</span>
+                                    <MudIcon Icon="@Icons.Material.Filled.FilterAlt"
+                                            Size="Size.Small"
+                                            Color="@(_statusFilter.HasValue ? Color.Warning : Color.Default)" />
+                                </div>
+                            </ActivatorContent>
+                            <ChildContent>
+                                <MudMenuItem OnClick="@(() => ApplyStatusFilter(null))">
+                                    Tất cả
+                                </MudMenuItem>
+                                @foreach (var item in _statusMap)
+                                {
+                                    <MudMenuItem OnClick="@(() => ApplyStatusFilter(item.Key))">
+                                        @item.Value
+                                    </MudMenuItem>
+                                }
+                            </ChildContent>
+                        </MudMenu>
+                    </MudTh>
+
+                    @if (IsAdmin)
+                    {
+                        <MudTh Style="text-align:center;">Thao tác</MudTh>
+                    }
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Mã tài sản">@context.assetCode</MudTd>
+                    <MudTd DataLabel="Tên tài sản">@context.assetName</MudTd>
+                    <MudTd DataLabel="Người sử dụng" Style="text-align: center;">
+                        @(context.user?.FullName ?? "Chưa phân công")
+                    </MudTd>
+                    <MudTd DataLabel="Nguyên giá" Style="text-align: right;">
+                        <MudText Typo="Typo.body2" Style="font-weight: 700; color: #2e7d32;">
+                            @context.originalValue.ToString("N0")
+                        </MudText>
+                    </MudTd>
+                    <MudTd DataLabel="Ngày mua" Style="text-align: center;">@context.purchaseDate?.ToString("dd/MM/yyyy")</MudTd>
+                    <MudTd DataLabel="Trạng thái" Style="text-align: center;">
+                        @{
+                            var statusColor = context.status switch
+                            {
+                                "Đang sử dụng" => Color.Success,
+                                "Sẵn sàng" => Color.Info, 
+                                "Hỏng hóc" => Color.Error,
+                                "Thanh lý" => Color.Warning,
+                                "Mất" => Color.Dark,
+                                _ => Color.Default
+                            };
+
+                            string rgbaColor = statusColor switch
+                            {
+                                Color.Success => "76, 175, 80",
+                                Color.Info => "33, 150, 243",
+                                Color.Error => "244, 67, 54",
+                                Color.Dark => "66, 66, 66",
+                                _ => "158, 158, 158"
+                            };
+                        }
+                        <MudChip T="string" 
+                                Color="@statusColor" 
+                                Size="Size.Small" 
+                                Variant="Variant.Outlined" 
+                                Class="font-weight-bold d-inline-flex justify-center px-2 ma-0"
+                                Style="@($"width: fit-content; min-width: 50px; background-color: rgba({rgbaColor}, 0.1); border: 1px solid rgba({rgbaColor}, 0.5); border-radius: 12px; font-size: 0.72rem; height: 20px;")">
+                            @context.status
+                        </MudChip>
+                    </MudTd>
+                    @if (IsAdmin)
+                    {
+                        <MudTd Style="text-align: center;">
+                            <div class="d-flex justify-center gap-1">
+                                <MudTooltip Text="Sửa">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" 
+                                        Color="Color.Info" 
+                                        Size="Size.Small" 
+                                        OnClick="@(() => OpenEditDialog(context.assetId))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Lịch sử thay đổi">
+                                    <MudIconButton Icon="@Icons.Material.Filled.History" 
+                                        Color="Color.Success" 
+                                        Size="Size.Small" 
+                                        OnClick="@(async () => await OpenHistoryDialogForAsset(context.assetId))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Xóa">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" 
+                                        Color="Color.Error" 
+                                        Size="Size.Small" 
+                                        OnClick="@(() => DeleteSingleAsset(context.assetId))" />
+                                </MudTooltip>
+                            </div>
+                        </MudTd>
+                    }
+                </RowTemplate>
+                <LoadingContent>
+                    <MudText Typo="Typo.body1" Align="Align.Center" Class="py-8">
+                        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                        Đang tải dữ liệu...
+                    </MudText>
+                </LoadingContent>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Align="Align.Center" Class="py-6">
+                        Không tìm thấy tài sản phù hợp
+                    </MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <div class="custom-pager-wrapper">
+                        <div class="pager-left">
+                            <MudText Typo="Typo.body2">
+                                Tổng số: <b>@_totalItems</b> bản ghi
+                            </MudText>
+                        </div>
+                        <div class="pager-right">
+                            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" 
+                                            RowsPerPageString="Số dòng mỗi trang:" />
+                        </div>
+                    </div>
+                </PagerContent>
+            </MudTable>
+        </MudForm>
+        
+        <div class="flex-spacer"></div>
+
+        <div class="sticky-bottom-tabs mt-0">
+            <MudPaper Elevation="0" Class="rounded-formde pa-0">
+                <MudTabs Outlined="false" Position="Position.Top" Rounded="true" Border="true" 
+                        ApplyEffectsToContainer="true" PanelClass="pa-0" 
+                        HeaderClass="custom-tabs-header"> 
+                    
+                    <MudTabPanel Text="Thông tin chi tiết" Icon="@Icons.Material.Filled.Api" Style="text-transform: none;">
+                        @if (_selectedAsset is null)
+                        {
+                            <div class="pa-4 d-flex align-center">
+                                <MudIcon Icon="@Icons.Material.Filled.Info" Color="Color.Info" Class="mr-2"/>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                    Vui lòng chọn một tài sản để xem chi tiết
+                                </MudText>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="detail-table-container">
+                                <MudTable Items="@(new List<Asset> { _selectedAsset })" 
+                                        Dense="true" 
+                                        Hover="true" 
+                                        Bordered="true" 
+                                        Striped="true" 
+                                        Elevation="0"
+                                        Class="custom-table-header">
+                                    <HeaderContent>
+                                        <MudTh Style="text-align: center;">Mã</MudTh>
+                                        <MudTh Style="text-align: center;">Tên tài sản</MudTh>
+                                        <MudTh Style="text-align: center;">Nguyên giá</MudTh>
+                                        <MudTh Style="text-align: center;">Ngày mua</MudTh>
+                                        <MudTh Style="text-align: center;">Năm sản xuất</MudTh>
+                                        <MudTh Style="text-align: center;">Đơn vị tính</MudTh>
+                                        <MudTh Style="text-align: center;">Người sử dụng</MudTh>
+                                        <MudTh Style="text-align: center;">Bộ phận</MudTh>
+                                        <MudTh Style="text-align: center;">Loại tài sản</MudTh>
+                                        <MudTh Style="text-align: center;">Trạng thái</MudTh>
+                                        <MudTh Style="text-align: center;">Mô tả</MudTh>
+                                    </HeaderContent>
+                                    <RowTemplate>
+                                        <MudTd>@context.assetCode</MudTd>
+                                        <MudTd>@context.assetName</MudTd>
+                                        <MudTd DataLabel="Nguyên giá" Style="text-align: right;">
+                                            <MudText Typo="Typo.body2" Style="font-weight: 700; color: #2e7d32;">
+                                                @context.originalValue.ToString("N0")
+                                            </MudText>
+                                        </MudTd>
+                                        <MudTd Style="text-align: center;">@context.purchaseDate?.ToString("dd/MM/yyyy")</MudTd>
+                                        <MudTd Style="text-align: center;">@context.manufactureYear</MudTd>
+                                        <MudTd>@context.unit</MudTd>
+                                        <MudTd>@context.user?.FullName</MudTd>
+                                        <MudTd>@context.department?.departmentName</MudTd>
+                                        <MudTd>@context.category?.CategoryName</MudTd>
+                                        <MudTd Style="text-align: center;">
+                                            @{
+                                                var statusColor = context.status switch
+                                                {
+                                                    "Đang sử dụng" => Color.Success,
+                                                    "Sẵn sàng" => Color.Info, 
+                                                    "Hỏng hóc" => Color.Error,
+                                                    "Thanh lý" => Color.Warning,
+                                                    "Mất" => Color.Dark,
+                                                    _ => Color.Default
+                                                };
+
+                                                string rgbaColor = statusColor switch
+                                                {
+                                                    Color.Success => "76, 175, 80",
+                                                    Color.Info => "33, 150, 243",
+                                                    Color.Error => "244, 67, 54",
+                                                    Color.Dark => "66, 66, 66",
+                                                    _ => "158, 158, 158"
+                                                };
+                                            }
+                                            <MudChip T="string" 
+                                                    Color="@statusColor" 
+                                                    Size="Size.Small" 
+                                                    Variant="Variant.Outlined" 
+                                                    Class="font-weight-bold d-inline-flex justify-center px-2 ma-0"
+                                                    Style="@($"width: fit-content; min-width: 50px; background-color: rgba({rgbaColor}, 0.1); border: 1px solid rgba({rgbaColor}, 0.5); border-radius: 12px; font-size: 0.72rem; height: 20px;")">
+                                                @context.status
+                                            </MudChip>
+                                        </MudTd>
+                                        <MudTd>@context.descriptions</MudTd>
+                                    </RowTemplate>
+                                </MudTable>
+                            </div>
+                        }
+                    </MudTabPanel>
+
+                    <MudTabPanel Icon="@Icons.Material.Filled.Note" 
+                                Text="Ghi chú" 
+                                Style="text-transform: none;">
+                        @if (_selectedAsset is null)
+                        {
+                            <div class="pa-4 d-flex align-center">
+                                <MudIcon Icon="@Icons.Material.Filled.Info" 
+                                        Color="Color.Info" 
+                                        Class="mr-2" />
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                    Vui lòng chọn một tài sản để xem ghi chú
+                                </MudText>
+                            </div>
+                        }
+                        else if (string.IsNullOrWhiteSpace(_selectedAsset.note))
+                        {
+                            <MudText Typo="Typo.body2" Class="pa-4" Color="Color.Secondary">
+                                Chưa có ghi chú
+                            </MudText>
+                        }
+                        else
+                        {
+                            <MudPaper Class="pa-4 ma-3" Elevation="0" Style="border-left: 4px solid #2a5298;">
+                                <MudText Typo="Typo.subtitle2" Class="mb-2">
+                                    Ghi chú
+                                </MudText>
+                                <MudText Typo="Typo.body2" Style="white-space: pre-line;">
+                                    @_selectedAsset.note
+                                </MudText>
+                            </MudPaper>
+                        }
+                    </MudTabPanel>
+
+                </MudTabs>
+            </MudPaper>
+        </div>
+    </MudContainer>
+
+</div>
+
+@code {
+    
+    private bool IsAdmin;
+
+    private int? _categoryIdFilter = null;
+    private List<KivaCategory> _categories = new();
+    private int? _departmentIdFilter = null;
+    private List<KivaDepartment> _departments = new();
+    private string? _userIdFilter = null; // Thêm filter cho userId
+    private List<KivaUser> _users = new(); // Danh sách người dùng
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        IsAdmin = authState.User.IsInRole("Admin");
+
+        // Tải danh sách thể loại, bộ phận và người dùng
+        _categories = await AssetService.GetCategoriesAsync();
+        _departments = await AssetService.GetDepartmentAsync();
+        
+        // Chỉ Admin mới cần load danh sách user để lọc
+        if (IsAdmin)
+        {
+            _users = await AssetService.GetUsersAsync();
+        }
+    }
+
+    private MudTable<Asset> _table;
+    private Asset? _selectedAsset;
+    private int? _statusFilter = null;
+
+    private readonly Dictionary<int, string> _statusMap = new()
+    {
+        { 1, "Sẵn sàng" },
+        { 2, "Đang sử dụng" },
+        { 3, "Hỏng hóc" },
+        { 4, "Thanh lý" },
+        { 5, "Mất" }
+    };
+
+    private async Task ApplyStatusFilter(int? status)
+    {
+        _statusFilter = status;
+        await _table.ReloadServerData();
+    }
+
+    private bool _hideToolbar = false;
+    private string _searchText = "";
+    private HashSet<Asset> _selectedItems = new HashSet<Asset>();
+    private int _totalItems;
+
+    private async Task OnCategoryChanged(int? categoryId)
+    {
+        _categoryIdFilter = categoryId;
+        if (_table is not null)
+            await _table.ReloadServerData();
+    }
+    
+    private async Task OnDepartmentChanged(int? departmentId)
+    {
+        _departmentIdFilter = departmentId;
+        if (_table is not null)
+            await _table.ReloadServerData();
+    }
+
+    // Thêm handler cho user filter
+    private async Task OnUserChanged(string userId)
+    {
+        _userIdFilter = userId;
+        if (_table is not null)
+            await _table.ReloadServerData();
+    }
+
+    private string SelectedRowClassFunc(Asset asset, int rowNumber)
+    {
+        if (_selectedAsset != null && _selectedAsset.assetId == asset.assetId)
+        {
+            return "selected-detail-row";
+        }
+        return string.Empty;
+    }
+
+    private async Task HandleRowClick(TableRowClickEventArgs<Asset> args)
+    {
+        var asset = await AssetService.GetAssetByIdAsync(args.Item.assetId);
+        if (asset != null)
+        {
+            _selectedAsset = asset;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<TableData<Asset>> ServerReload(TableState state, CancellationToken token)
+    {
+        try
+        {
+            var data = await AssetService.GetAssetAsync(
+                state.Page + 1,
+                state.PageSize,
+                _searchText,
+                _statusFilter,
+                _categoryIdFilter,
+                _departmentIdFilter,
+                _userIdFilter, // Thêm tham số userId filter
+                token);
+
+            if (data?.ListAsset == null || data.ListAsset.Count == 0)
+            {
+                _totalItems = 0;
+                return new TableData<Asset>
+                {
+                    TotalItems = 0,
+                    Items = Array.Empty<Asset>()
+                };
+            }
+
+            _totalItems = data.TotalCount;
+
+            return new TableData<Asset>
+            {
+                TotalItems = data.TotalCount,
+                Items = data.ListAsset
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            return new TableData<Asset>
+            {
+                TotalItems = _totalItems,
+                Items = _table?.Items ?? Array.Empty<Asset>()
+            };
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi tải dữ liệu: {ex.Message}", Severity.Error);
+            return new TableData<Asset>
+            {
+                TotalItems = _totalItems,
+                Items = _table?.Items ?? Array.Empty<Asset>()
+            };
+        }
+    }
+
+    private async Task OnSearch(string text)
+    {
+        _searchText = text;
+        if (_table is not null)
+            await _table.ReloadServerData();
+    }
+
+    private void ClearSelection()
+    {
+        _selectedItems.Clear();
+    }
+
+    private async Task DeleteSelectedAssets()
+    {
+        if (_selectedItems.Count == 0)
+            return;
+
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Xác nhận xóa",
+            $"Bạn có chắc chắn muốn xóa {_selectedItems.Count} tài sản đã chọn?",
+            yesText: "Xóa",
+            cancelText: "Hủy");
+
+        if (confirm != true)
+            return;
+
+        int successCount = 0;
+        int failCount = 0;
+
+        foreach (var asset in _selectedItems.ToList())
+        {
+            var success = await AssetService.DeleteAssetAsync(asset.assetId);
+            if (success)
+                successCount++;
+            else
+                failCount++;
+        }
+
+        _selectedItems.Clear();
+        await _table.ReloadServerData(); 
+
+        if (failCount == 0)
+        {
+            Snackbar.Add($"Đã xóa {successCount} tài sản", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add($"Xóa thành công {successCount}, thất bại {failCount} tài sản", Severity.Warning);
+        }
+    }
+
+    private void ToggleToolbar() => _hideToolbar = !_hideToolbar;
+
+    private async Task OpenAddDialog()
+    {
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Medium, 
+            FullWidth = true 
+        };
+
+        var parameters = new DialogParameters
+        {
+            { nameof(AssetAddDialog.OnSaveSuccess), EventCallback.Factory.Create(this, ReloadTable) }
+        };
+
+        await DialogService.ShowAsync<AssetAddDialog>("Thêm tài sản", parameters, options);
+    }
+
+    private async Task ReloadTable()
+    {
+        await _table.ReloadServerData();
+    }
+
+    private async Task OpenEditDialog(int assetId) 
+    {
+        var parameters = new DialogParameters<UpdateAssetDialog>();
+        parameters.Add(x => x.assetId, assetId);
+
+        var options = new DialogOptions { 
+            MaxWidth = MaxWidth.Medium, 
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = true
+        };
+
+        var dialog = await DialogService.ShowAsync<UpdateAssetDialog>("Chỉnh sửa tài sản", parameters, options);
+        var result = await dialog.Result;
+        
+        if (!result.Canceled) 
+        {
+            await _table.ReloadServerData(); 
+        }
+    }
+
+    private async Task DeleteSingleAsset(int assetId)
+    {
+        bool? result = await DialogService.ShowMessageBox(
+            "Xác nhận xóa", 
+            "Bạn có chắc chắn muốn xóa tài sản này?", 
+            yesText: "Xóa", 
+            cancelText: "Hủy");
+
+        if (result != true)
+            return;
+
+        try
+        {
+            var success = await AssetService.DeleteAssetAsync(assetId);
+
+            if (success)
+            {
+                await _table.ReloadServerData();
+                Snackbar.Add("Đã xóa tài sản thành công", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Không thể xóa tài sản đã và đang được sử dụng", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi xóa: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task OpenHistoryDialogForAsset(int assetId)
+    {
+        try
+        {
+            var asset = await AssetService.GetAssetByIdAsync(assetId);
+            if (asset == null)
+            {
+                Snackbar.Add("Không tìm thấy tài sản", Severity.Warning);
+                return;
+            }
+
+            var assetHistories = await AssetService.GetAssetHistoryAsync(assetId);
+
+            var parameters = new DialogParameters
+            {
+                { nameof(AssetHistoryDialog._assetHistories), assetHistories },
+                { nameof(AssetHistoryDialog._loadingHistory), false }
+            };
+
+            var options = new DialogOptions 
+            { 
+                MaxWidth = MaxWidth.Medium,
+                FullWidth = true,
+                CloseButton = true,
+                CloseOnEscapeKey = true
+            };
+
+            await DialogService.ShowAsync<AssetHistoryDialog>(
+                $"Lịch sử biến động - {asset.assetName}", 
+                parameters, 
+                options
+            );
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi tải lịch sử: {ex.Message}", Severity.Error);
+        }
+    }
+}
+
+<style>
+    /* CSS CHO NÚT TOGGLE TOOLBAR */
+    .toggle-toolbar-btn {
+        transition: transform 0.3s ease, background-color 0.3s ease;
+        border-radius: 10px;
+    }
+
+    .toggle-toolbar-btn:hover {
+        transform: scale(1.1);
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    /* CSS CHO HIỆU ỨNG TRƯỢT TOOLBAR */
+    .toolbar-container {
+        max-height: 500px;
+        overflow: hidden;
+        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.3s ease,
+                    margin-bottom 0.3s ease;
+        opacity: 1;
+        margin-bottom: 0;
+    }
+
+    .toolbar-container.hidden {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+    }
+
+    /* Hiệu ứng chuyển đổi mượt mà cho bảng */
+    .table-transition {
+        transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* CSS CHO HIỆU ỨNG TRƯỢT FILTER */
+    .filter-wrapper {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), 
+                    opacity 0.3s ease-in-out,
+                    margin-bottom 0.3s ease;
+        opacity: 0;
+        margin-bottom: 0;
+        border-radius: 6px 6px 6px 6px;
+    }
+
+    .filter-wrapper.show {
+        max-height: 500px;
+        opacity: 1;
+        margin-bottom: 10px;
+    }
+
+    .filter-content {
+        transform: translateY(-20px);
+        transition: transform 0.4s ease-out;
+    }
+
+    .filter-wrapper.show .filter-content {
+        transform: translateY(0);
+    }
+
+    /* Hiệu ứng zoom cho icon tìm kiếm */
+    .header-search-input .mud-input-adornment-start svg {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    .header-search-input input::placeholder {
+        font-style: italic !important;
+        opacity: 0.7;
+    }
+
+    .header-search-input input::-ms-input-placeholder {
+        font-style: italic !important;
+    }
+
+    .header-search-input .mud-input-adornment-clear button {
+        color: #757575 !important;
+        padding: 4px;
+    }
+
+    .header-search-input .mud-input-adornment-clear button:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(117, 117, 117, 0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+    }
+
+    .action-btn-hover {
+        transition: transform 0.3s ease, filter 0.3s ease;
+    }
+
+    .action-btn-hover:hover {
+        transform: scale(1.25);
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8));
+    }
+
+    .custom-header-wrapper {
+        display: flex;
+        background-color: #f8f9fa;
+        align-items: center;
+        height: 62px;
+        width: 100%;
+        color: white;
+        border: 1px solid #b9b2b2;
+        border-bottom: none;
+        border-radius: 4px 4px 0px 0px;
+    }
+        
+    .header-search-input .mud-input-adornment-start {
+        color: #757575 !important;
+        margin-left: 4px;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .header-search-input .mud-input-slot {
+        font-size: 0.85rem;
+        padding-left: 8px !important;
+    }
+
+    .header-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .header-container {
+        margin-top: 0px !important;
+        margin-bottom: 0 !important;
+    }
+
+    .mud-container {
+        padding-left: 6px !important;   
+        padding-right: 6px !important;
+        margin-top: 10px !important;
+        max-width: 100% !important;    
+    }
+
+    .rounded-formde {
+        background-color: #f8f9fa; 
+        border-radius: 8px;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .custom-toolbar {
+        width: 100%;
+    }
+
+    .header-search-input.mud-input-control {
+        border-radius: 4px !important;
+        height: 38px;
+        border: 1.5px solid #d2cccc !important; 
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+    }
+
+    .header-search-input .mud-input-outlined-border {
+        border: none !important;
+    }
+
+    .toolbar-actions {
+        margin-right: 10px;
+    }
+
+    .custom-table-header .mud-table-head {
+        background-color: #2a5298;
+    }
+    
+    .custom-table-header thead.mud-table-head {
+        border-left: 1px solid #b9b2b2;
+        border-right: 1px solid #b9b2b2;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.3) !important;
+        color: white !important;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:last-child,
+    .custom-table-header .mud-table-body .mud-table-cell:last-child {
+        border-right: none !important;
+    }
+
+    .action-buttonsx {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 0px;
+        padding-top: 24px;
+        padding-right: 24px;
+    }
+
+    .btn-modern {
+        border-radius: 12px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 5px 15px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save2 {
+        background: linear-gradient(135deg, #2560e0 0%, #4025bb 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save:hover, .btn-save2:hover { 
+        transform: translateY(-3px); 
+        filter: brightness(1.1); 
+    }
+
+    .btn-cancel {
+        border: 2px solid #ff5252 !important;
+        background-color: transparent !important;
+    }
+
+    .btn-cancel:hover { 
+        background-color: #fff1f1 !important; 
+        transform: translateY(-3px); 
+    }
+
+    .bold-label .mud-input-label { 
+        font-weight: 500 !important; 
+    }
+
+    .custom-tabs-header {
+        background-color: #f8f9fa; 
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .custom-tabs-header .mud-tab {
+        color: #616161; 
+        text-transform: none !important;
+    }
+
+    .asset-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between; 
+    }
+
+    .btn-add-asset {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+
+    .btn-check {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+
+    .asset-page-root {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 74px);
+    }
+
+    .mud-container {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .flex-spacer {
+        flex-grow: 1;
+    }
+
+    .sticky-bottom-tabs {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+        flex-shrink: 0;
+        background: white;
+        border: 1px solid #b9b2b2;
+        z-index: 10;
+        height: 185px;
+        border-radius: 6px 6px 6px 6px;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:first-child,
+    .custom-table-header .mud-table-body .mud-table-cell:first-child {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        width: 50px;
+        text-align: center;
+    }
+
+    .custom-table-header thead th.mud-table-cell:first-child .mud-checkbox {
+        display: none !important;
+    }
+
+    .custom-table-header .mud-table-cell:first-child {
+        width: 48px;
+        padding-left: 13px !important;
+        padding-right: 8px !important;
+        text-align: center;
+    }
+    
+    .custom-table-header .mud-table-body .mud-table-cell:first-child {
+        border-right: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .custom-pager-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        min-height: 52px;
+    }
+
+    .pager-left {
+        color: #413e3e;
+    }
+
+    .total-count {
+        color: #18c38d;
+        font-size: 1rem;
+    }
+
+    .pager-right .mud-table-pager {
+        justify-content: flex-end;
+        border-top: none !important;
+    }
+
+    .pager-right .mud-table-pager-caption {
+        font-size: 0.85rem;
+    }
+
+    .pager-right .mud-select {
+        margin-top: 0;
+        width: 70px;
+    }
+    
+    .rounded-form {
+        overflow: hidden;
+        border: 1px solid #b9b2b2;
+        border-radius: 0px 0px 8px 8px;
+    }
+
+    .custom-table-header .mud-table-container .mud-table-body .mud-table-row:last-child .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+    .toggle-toolbar-btn {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    }
+
+    /* Đảm bảo Header luôn nằm trên cùng khi cuộn */
+    .custom-table-header .mud-table-head {
+        position: sticky;
+        top: 0;
+        z-index: 40; /* Cao hơn nội dung body của bảng */
+        background-color: #2a5298 !important; /* Giữ màu xanh của bạn */
+    }
+
+    /* Fix lỗi đường kẻ border bị mất khi dùng FixedHeader */
+    .custom-table-header .mud-table-container {
+        overflow: auto;
+    }
+
+    /* Đảm bảo các ô Header không bị trong suốt */
+    .custom-table-header .mud-table-head .mud-table-cell {
+        background-color: #2a5298 !important;
+        color: white !important;
+        font-weight: bold;
+    }
+
+    /* Fix cho Selection Bar */
+    .selection-bar {
+        background-color: #f8f9fa;
+        height: 62px;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        z-index: 50; /* Đảm bảo nằm trên các element khác */
+        position: relative;
+    }
+
+    .selection-bar .btn-check {
+        pointer-events: auto; /* Đảm bảo button có thể click */
+        cursor: pointer;
+    }
+
+    /* Đảm bảo custom-header-wrapper không chặn click */
+    .custom-header-wrapper {
+        position: relative;
+        z-index: 45;
+    }
+
+    /* Fix cho MudButton trong selection bar */
+    .selection-bar .mud-button-root {
+        pointer-events: auto !important;
+    }
+    /* Con trỏ pointer khi hover vào hàng */
+    .custom-table-header .mud-table-body .mud-table-row {
+        cursor: pointer;
+    }
+
+    /* Hiệu ứng hover cho hàng */
+    .custom-table-header .mud-table-body .mud-table-row:hover {
+        background-color: rgba(42, 82, 152, 0.08) !important;
+    }
+
+    /* Highlight cho hàng đang được chọn để xem chi tiết */
+    .custom-table-header .mud-table-body .mud-table-row.selected-row {
+        background-color: rgba(42, 82, 152, 0.15) !important;
+    }
+    /* Tăng độ rộng và đảm bảo nội dung không bị cắt */
+    .pager-right .mud-select {
+        margin-top: 0;
+        width: 85px !important; /* Tăng từ 70px lên 85px */
+        min-width: 85px !important;
+    }
+
+    /* Quan trọng: Ngăn chặn việc cắt bớt nội dung bên trong Select */
+    .pager-right .mud-input-slot {
+        padding-right: 24px !important; /* Tạo không gian cho mũi tên dropdown */
+        text-overflow: clip !important; /* Ngăn việc hiện dấu ... khi thiếu chỗ */
+    }   
+
+    .title-badge {
+        background-color: #ffffff; /* Màu nền nhẹ để làm nổi bật khối */
+        padding: 6px 20px;
+        border-radius: 0 8px 0 8px;
+        border-left: 4px solid #169dca;
+        width: fit-content;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    /* Animation cho Dialog */
+    .mud-dialog .mud-grid-item {
+        animation: fadeInUp 0.5s ease-out backwards;
+    }
+
+    .mud-dialog .mud-grid-item:nth-child(1) { animation-delay: 0.05s; }
+    .mud-dialog .mud-grid-item:nth-child(2) { animation-delay: 0.1s; }
+    .mud-dialog .mud-grid-item:nth-child(3) { animation-delay: 0.15s; }
+    .mud-dialog .mud-grid-item:nth-child(4) { animation-delay: 0.2s; }
+    .mud-dialog .mud-grid-item:nth-child(5) { animation-delay: 0.25s; }
+    .mud-dialog .mud-grid-item:nth-child(6) { animation-delay: 0.3s; }
+    .mud-dialog .mud-grid-item:nth-child(7) { animation-delay: 0.35s; }
+    .mud-dialog .mud-grid-item:nth-child(8) { animation-delay: 0.4s; }
+
+    /* QUAN TRỌNG: Định nghĩa keyframes */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Container tổng của tab lịch sử */
+    .history-tab-container {
+        height: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+    }
+
+    /* Scroll nội dung lịch sử */
+    .history-scroll-container {
+        max-height: 120px; /* Tùy chỉnh theo chiều cao sticky-bottom-tabs */
+        overflow-y: auto;
+        padding-right: 6px;
+    }
+
+    /* Thanh scroll mượt hơn (optional nhưng rất đẹp) */
+    .history-scroll-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .history-scroll-container::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.3);
+        border-radius: 4px;
+    }
+
+    .history-scroll-container::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    /* Container chính */
+    .history-timeline-container {
+        height: 100%;
+        padding: 12px 16px;
+        background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+    }
+
+    /* Scroll wrapper */
+    .history-scroll-wrapper {
+        max-height: 145px;
+        overflow-y: auto;
+        padding-right: 8px;
+    }
+
+    /* Custom scrollbar */
+    .history-scroll-wrapper::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .history-scroll-wrapper::-webkit-scrollbar-thumb {
+        background: linear-gradient(to bottom, #2a5298, #169dca);
+        border-radius: 10px;
+    }
+
+    .history-scroll-wrapper::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 10px;
+    }
+
+    /* Timeline item */
+    .timeline-item {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+        position: relative;
+    }
+
+    .timeline-item:last-child .timeline-line {
+        display: none;
+    }
+
+    /* Timeline marker */
+    .timeline-marker {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .timeline-dot {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        position: relative;
+        z-index: 2;
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* Timeline dot colors */
+    .dot-success {
+        background: linear-gradient(135deg, #66bb6a, #43a047);
+        color: white;
+    }
+
+    .dot-info {
+        background: linear-gradient(135deg, #42a5f5, #1e88e5);
+        color: white;
+    }
+
+    .dot-error {
+        background: linear-gradient(135deg, #ef5350, #e53935);
+        color: white;
+    }
+
+    .dot-warning {
+        background: linear-gradient(135deg, #ffa726, #fb8c00);
+        color: white;
+    }
+
+    .dot-primary {
+        background: linear-gradient(135deg, #2a5298, #169dca);
+        color: white;
+    }
+
+    .dot-dark {
+        background: linear-gradient(135deg, #616161, #424242);
+        color: white;
+    }
+
+    .dot-default {
+        background: linear-gradient(135deg, #bdbdbd, #9e9e9e);
+        color: white;
+    }
+
+    /* Timeline line */
+    .timeline-line {
+        width: 2px;
+        flex-grow: 1;
+        background: linear-gradient(to bottom, #e0e0e0, transparent);
+        margin-top: 8px;
+    }
+
+    /* History card */
+    .timeline-content {
+        flex-grow: 1;
+        padding-bottom: 8px;
+    }
+
+    .history-card {
+        background: white;
+        border-radius: 12px;
+        padding: 12px 16px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        border-left: 3px solid #2a5298;
+        transition: all 0.3s ease;
+    }
+
+    .history-card:hover {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        transform: translateX(4px);
+    }
+
+    /* Header */
+    .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .action-chip {
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .timestamp {
+        display: flex;
+        align-items: center;
+        color: #757575;
+        font-style: italic;
+    }
+
+    /* Description */
+    .history-description {
+        color: #424242;
+        line-height: 1.6;
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        background: #f5f5f5;
+        border-radius: 8px;
+        font-size: 0.875rem;
+    }
+
+    /* Footer */
+    .history-footer {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding-top: 8px;
+        border-top: 1px dashed #e0e0e0;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.8rem;
+        color: #616161;
+    }
+
+    .user-info strong {
+        color: #2a5298;
+    }
+
+    /* Empty state */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 145px;
+        color: #9e9e9e;
+    }
+
+    /* Loading state */
+    .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 145px;
+    }
+
+    /* Animation */
+    @@keyframes pulse {
+        0%, 100% {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        50% {
+            box-shadow: 0 2px 16px rgba(42, 82, 152, 0.4);
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width: 600px) {
+        .timeline-marker {
+            gap: 8px;
+        }
+
+        .timeline-dot {
+            width: 28px;
+            height: 28px;
+        }
+
+        .history-card {
+            padding: 10px 12px;
+        }
+
+        .history-footer {
+            flex-direction: column;
+            gap: 8px;
+        }
+    }
+
+    /* Chỉ ADMIN mới có cột checkbox */
+    .table-admin .mud-table-head .mud-table-cell:first-child,
+    .table-admin .mud-table-body .mud-table-cell:first-child {
+        width: 48px;
+        padding-left: 13px !important;
+        padding-right: 8px !important;
+        text-align: center;
+        border-right: 1px solid rgba(0,0,0,0.12);
+    }
+
+    /* USER: đảm bảo không bị dính style cột đầu */
+    .table-user .mud-table-cell:first-child {
+        width: auto !important;
+        padding: inherit !important;
+        border-right: none !important;
+    }
+
+
+    /* Con trỏ pointer khi hover vào hàng */
+    .custom-table-header .mud-table-body .mud-table-row {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    /* Hiệu ứng hover cho hàng */
+    .custom-table-header .mud-table-body .mud-table-row:hover {
+        background-color: rgba(42, 82, 152, 0.08) !important;
+    }
+
+    /* Highlight cho hàng đang được chọn để xem chi tiết */
+    .custom-table-header .mud-table-body .mud-table-row.selected-detail-row {
+        background-color: rgba(22, 157, 202, 0.2) !important;
+        border-left: 4px solid #169dca !important;
+        box-shadow: inset 0 0 0 1px rgba(22, 157, 202, 0.3);
+    }
+
+    /* Hiệu ứng cho các cell trong hàng được chọn */
+    .custom-table-header .mud-table-body .mud-table-row.selected-detail-row .mud-table-cell {
+        font-weight: 500;
+        color: #2a5298;
+    }
+
+    
+</style>

@@ -1,0 +1,397 @@
+@inject InventoryService InventoryService
+@inject ISnackbar Snackbar
+
+<MudDialog Color="Color.Tertiary">
+    <DialogContent>
+        <div class="pa-0">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="pb-10" Gutters="false" Style="max-height: 80vh; overflow-y: auto;">
+                <div class="header-containerx">
+                    <MudToolBar DisableGutters="true" Class="px-4 custom-toolbarx">
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.Inventory" Size="Size.Large" Class="mr-3 text-white zooming-icon" 
+                                    Style="animation-duration: 2s;"/>
+                            <div class="d-flex flex-column">
+                                <MudText Typo="Typo.h6" Class="header-title">Tạo phiếu kiểm kê tài sản</MudText>
+                                <MudText Typo="Typo.caption" Class="header-subtitle">Lập kế hoạch kiểm kê tài sản theo bộ phận</MudText>
+                            </div>
+                        </div>
+                        <MudSpacer />
+                    </MudToolBar>
+                </div>
+                
+                <MudForm @ref="form" Class="rounded-formx">
+                    <MudGrid Spacing="3">
+
+                        <MudItem xs="12">
+                            <MudSelect T="int"
+                                    Label="Bộ phận kiểm kê"
+                                    @bind-Value="model.DepartmentId"
+                                    Variant="Variant.Outlined"
+                                    Required="true"
+                                    RequiredError="Vui lòng chọn bộ phận"
+                                    Class="bold-label">
+
+                                <MudSelectItem Value="0">- - Chọn bộ phận - -</MudSelectItem>
+
+                                @foreach (var dept in _departments)
+                                {
+                                    <MudSelectItem Value="@dept.id">
+                                        @dept.departmentName
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudDatePicker Label="Ngày lập kế hoạch kiểm kê"
+                                         @bind-Date="_planDate"
+                                         Variant="Variant.Outlined"
+                                         Required="true"
+                                         RequiredError="Vui lòng chọn ngày"
+                                         DateFormat="dd/MM/yyyy"
+                                         Class="bold-label"
+                                         Editable="true" />
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTimePicker Label="Giờ lập kế hoạch"
+                                         @bind-Time="_planTime"
+                                         Variant="Variant.Outlined"
+                                         Required="true"
+                                         RequiredError="Vui lòng chọn giờ"
+                                         Class="bold-label"
+                                         Editable="true"
+                                         AmPm="false" />
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudTextField Label="Ghi chú"
+                                        @bind-Value="model.Note"
+                                        Variant="Variant.Outlined"
+                                        Lines="3"
+                                        FullWidth 
+                                        Class="bold-label"
+                                        Placeholder="Nhập ghi chú về kế hoạch kiểm kê..."/>
+                        </MudItem>
+
+                        <MudItem xs="12">
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="my-2">
+                                <MudText Typo="Typo.body2">
+                                    <strong>Lưu ý:</strong> Sau khi tạo phiếu kiểm kê, bạn có thể thực hiện kiểm kê và cập nhật số lượng thực tế sau.
+                                </MudText>
+                            </MudAlert>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+
+                <MudItem xs="12">
+                    <div class="action-buttonsx">
+                        <MudButton Variant="Variant.Filled" 
+                                   StartIcon="@Icons.Material.Filled.Save" 
+                                   Color="Color.Info" 
+                                   Size="Size.Large" 
+                                   Class="btn-modern btn-save" 
+                                   OnClick="SaveAndNew"
+                                   Disabled="@_isSaving">
+                            @if (_isSaving && _saveMode == "new")
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                            }
+                            Lưu và thêm mới
+                        </MudButton>
+                        <MudButton Variant="Variant.Filled" 
+                                   StartIcon="@Icons.Material.Filled.Save" 
+                                   Color="Color.Info" 
+                                   Size="Size.Large" 
+                                   Class="btn-modern btn-save2" 
+                                   OnClick="SaveAndClose"
+                                   Disabled="@_isSaving">
+                            @if (_isSaving && _saveMode == "close")
+                            {
+                                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                            }
+                            Lưu và thoát ra
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" 
+                                   StartIcon="@Icons.Material.Filled.Close" 
+                                   Color="Color.Error" 
+                                   Size="Size.Large" 
+                                   Class="btn-modern btn-cancel" 
+                                   OnClick="Cancel"
+                                   Disabled="@_isSaving">
+                            Hủy bỏ
+                        </MudButton>
+                    </div>
+                </MudItem>
+            </MudContainer>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+
+    MudForm form;
+    private bool _isSaving = false;
+    private string _saveMode = "";
+
+    private InventoryService.CreateInventoryRequest model = new();
+    private List<KivaDepartment> _departments = new();
+    
+    private DateTime? _planDate = DateTime.Today;
+    private TimeSpan? _planTime = DateTime.Now.TimeOfDay;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var allDepartments = await InventoryService.GetDepartmentAsync();
+            _departments = allDepartments
+                .Where(d => d.departmentStatus == 1)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi tải danh sách bộ phận: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void ResetForm()
+    {
+        model = new InventoryService.CreateInventoryRequest();
+        _planDate = DateTime.Today;
+        _planTime = DateTime.Now.TimeOfDay;
+        form.ResetValidation();
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task<bool> HandleSave()
+    {
+        await form.Validate();
+        if (!form.IsValid)
+            return false;
+
+        if (model.DepartmentId == 0)
+        {
+            Snackbar.Add("Vui lòng chọn bộ phận", Severity.Warning);
+            return false;
+        }
+
+        if (!_planDate.HasValue || !_planTime.HasValue)
+        {
+            Snackbar.Add("Vui lòng chọn ngày và giờ lập kế hoạch", Severity.Warning);
+            return false;
+        }
+
+        // Kết hợp ngày và giờ
+        model.PlanDate = _planDate.Value.Date + _planTime.Value;
+
+        var response = await InventoryService.CreateInventoryAsync(model);
+
+        if (response == null || !response.success)
+        {
+            Snackbar.Add(
+                response?.message ?? "Tạo phiếu kiểm kê thất bại",
+                Severity.Error
+            );
+            return false;
+        }
+
+        return true;
+    }
+
+private async Task SaveAndClose()
+{
+    _saveMode = "close";
+    _isSaving = true;
+
+    try
+    {
+        if (!await HandleSave())
+            return;
+
+        Snackbar.Add("Tạo phiếu kiểm kê thành công!", Severity.Success);
+
+        // 🔥 BÁO PAGE CHA RELOAD
+        if (OnSaved.HasDelegate)
+        {
+            await OnSaved.InvokeAsync();
+        }
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add("Tài khoản không có quyền để thực hiện", Severity.Error);
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add($"Lỗi: {ex.Message}", Severity.Error);
+    }
+    finally
+    {
+        _isSaving = false;
+    }
+}
+
+
+private async Task SaveAndNew()
+{
+    _saveMode = "new";
+    _isSaving = true;
+
+    try
+    {
+        if (!await HandleSave())
+            return;
+
+        Snackbar.Add("Tạo phiếu kiểm kê thành công!", Severity.Success);
+
+        // 🔥 Báo cho page cha reload bảng
+        if (OnSaved.HasDelegate)
+        {
+            await OnSaved.InvokeAsync();
+        }
+
+        // Reset form để nhập mới
+        ResetForm();
+    }
+    catch (UnauthorizedAccessException)
+    {
+        Snackbar.Add("Tài khoản không có quyền để thực hiện", Severity.Error);
+    }
+    catch (Exception ex)
+    {
+        Snackbar.Add($"Lỗi: {ex.Message}", Severity.Error);
+    }
+    finally
+    {
+        _isSaving = false;
+    }
+}
+
+}
+
+<style>
+    .zooming-icon {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(255,255,255,0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(255,255,255,0)); }
+    }
+
+    .custom-toolbarx {
+        background: var(--mud-palette-tertiary) !important;
+        color: white !important;
+        border-radius: 8px 8px 0 0; 
+        height: 80px;
+        box-shadow: none; 
+    }
+
+    .header-title { font-weight: 700; letter-spacing: 0.5px; }
+    .header-subtitle { opacity: 0.9; font-style: italic; }
+
+    .rounded-formx {
+        background-color: #fff;
+        padding: 20px;
+        border-left: 1px solid #cecece;
+        border-right: 1px solid #cecece;
+        border-bottom: 1px solid #cecece;
+        border-top: none;
+        border-radius: 0px 0px 8px 8px;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
+
+    .action-buttonsx {
+        display: flex;
+        justify-content: flex-end;
+        gap: 16px;
+        margin-top: 0px;
+        padding-top: 24px;
+        padding-right: 24px;
+        border-top: 1px solid #eee;
+    }
+
+    .btn-modern {
+        border-radius: 12px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 5px 15px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save2 {
+        background: linear-gradient(135deg, #2560e0 0%, #4025bb 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+    }
+
+    .btn-save:hover, .btn-save2:hover { 
+        transform: translateY(-3px); 
+        filter: brightness(1.1); 
+    }
+
+    .btn-cancel {
+        border: 2px solid #ff5252 !important;
+        background-color: transparent !important;
+    }
+
+    .btn-cancel:hover { 
+        background-color: #fff1f1 !important; 
+        transform: translateY(-3px); 
+    }
+
+    .bold-label .mud-input-label { font-weight: 500 !important; }
+
+    .mud-dialog-content { padding: 0 !important; }
+
+    .header-containerx {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        padding-left: 4px !important;
+        padding-right: 4px !important;
+    }
+
+    .mud-dialog-title {
+        display: none !important;
+    }
+
+    .rounded-formx .mud-input-outlined fieldset,
+    .rounded-formx .mud-select-outlined fieldset,
+    .rounded-formx .mud-picker-outlined fieldset {
+        border-radius: 12px !important;
+    }
+
+    .rounded-formx .mud-input-outlined .mud-input-root,
+    .rounded-formx .mud-select-outlined .mud-input-root,
+    .rounded-formx .mud-picker-outlined .mud-input-root {
+        border-radius: 12px !important;
+    }
+
+    .mud-dialog {
+        border-radius: 8px !important;
+        overflow: hidden;
+    }
+
+    .mud-dialog-content {
+        border-radius: 8px !important;
+    }
+
+    .mud-dialog .mud-dialog-container {
+        border-radius: 8px !important;
+    }
+</style>

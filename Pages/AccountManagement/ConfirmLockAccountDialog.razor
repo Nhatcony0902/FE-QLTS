@@ -1,0 +1,37 @@
+@inject ISnackbar Snackbar
+<MudDialog>
+	<TitleContent>
+		Xác nhận khóa tài khoản
+	</TitleContent>
+	<DialogContent>
+		<div class="d-flex flex-column align-center py-5">
+			<MudIcon Icon="@Icons.Material.Filled.Warning" Color="Color.Warning" Size="Size.Large" />
+			<MudText Typo="Typo.h6" Class="mt-3">Bạn có chắc chắn muốn khóa tài khoản?</MudText>
+			<MudText Typo="Typo.body2" Color="Color.Error">**Vui lòng cân nhắc hành động này!**</MudText>
+		</div>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="Cancel">Thoát</MudButton>
+		<MudButton Color="Color.Primary" OnClick="Submit">Khóa</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter]
+	private IMudDialogInstance MudDialog { get; set; }
+	[Parameter] public User SelectedUser { get; set; }
+
+	private void ShowSuccessSnackbar(string message)
+	{
+		Snackbar.Add(message, Severity.Info, config =>
+		{
+			config.Icon = Icons.Custom.Uncategorized.AlertSuccess;
+			config.IconColor = Color.Warning;
+			config.IconSize = Size.Large;
+		});
+	}
+	
+	private void Cancel() => MudDialog.Cancel();
+	private void Submit() => MudDialog.Close(DialogResult.Ok(true));
+
+}

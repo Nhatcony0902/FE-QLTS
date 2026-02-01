@@ -1,0 +1,598 @@
+@page "/admin-list"
+@inject IDialogService DialogService
+@inject HttpClient HttpClient
+@inject ISnackbar Snackbar
+
+<div class="asset-page-root">
+
+    <div class="asset-title-bar mt-0 px-3">
+        <div class="title-badge d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings"
+                    Size="Size.Medium"
+                    Style="color: #169dca;"
+                    Class="mr-2" />
+            <MudText Class="header-title"
+                    Style="white-space: nowrap; font-size: 1.1rem; color: #169dca;">
+                Danh sách quản trị viên
+            </MudText>
+        </div>
+    </div>
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-0 pb-4" Gutters="false">
+        <MudForm Class="rounded-form">
+            <MudTable @ref="_table"
+                    ServerData="LoadServerData"
+                    Hover="true" 
+                    Bordered="true" 
+                    Dense="true" 
+                    Striped="true" 
+                    Elevation="0" 
+                    Height="535px"
+                    Class="custom-table-header">               
+                <HeaderContent>
+                    <MudTh Style="width:60px; text-align: center;">STT</MudTh>
+                    <MudTh Style="width:200px; text-align: center;">Tài khoản</MudTh>
+                    <MudTh Style="width:200px; text-align: center;">Họ và tên</MudTh>
+                    <MudTh Style="width:250px; text-align: center;">Email</MudTh>
+                    <MudTh Style="width:200px; text-align: center;">Bộ phận</MudTh>
+                    <MudTh Style="text-align: center;">Thao tác</MudTh>
+                </HeaderContent>
+
+                <RowTemplate>
+                    <MudTd Style="text-align: center;">
+                        @(_adminList.IndexOf(context) + 1)
+                    </MudTd>
+
+                    <MudTd>
+                        @context.Username
+                    </MudTd>
+
+                    <MudTd>
+                        @(context.Fullname ?? "—")
+                    </MudTd>
+
+                    <MudTd>
+                        @(context.Email ?? "—")
+                    </MudTd>
+
+                    <MudTd>
+                        @(context.DepartmentName ?? "—")
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        <div class="d-flex align-center justify-center gap-2">
+                            <MudMenu Icon="@Icons.Material.Filled.Add"
+                                    Color="Color.Success"
+                                    Size="Size.Small"
+                                    AnchorOrigin="Origin.BottomCenter"
+                                    TransformOrigin="Origin.TopCenter"
+                                    Dense="true">
+                                <MudPaper Class="pa-3" Style="max-height: 400px; overflow-y: auto; min-width: 250px;">
+                                    <MudText Typo="Typo.subtitle2" Class="mb-2">
+                                        <b>Chọn quyền để cấp</b>
+                                    </MudText>
+                                    <MudDivider Class="mb-2" />
+                                
+                                    @foreach (var permission in GetAvailablePermissions(context))
+                                    {
+                                        <MudCheckBox T="bool"
+                                                    Dense="true"
+                                                    Label="@GetPermissionDisplayName(permission)"
+                                                    Value="@IsPermissionSelected(context.Id, permission)"
+                                                    ValueChanged="@((bool value) => OnPermissionChanged(context.Id, permission, value))"
+                                                    Color="Color.Primary"
+                                                    Size="Size.Small"
+                                                    Class="mb-1" />
+                                    }
+
+                                    <MudDivider Class="my-2" />
+                                
+                                    <div class="d-flex justify-end gap-2">
+                                        <MudButton Variant="Variant.Filled"
+                                                Color="Color.Primary"
+                                                Size="Size.Small"
+                                                OnClick="@(() => GrantPermissions(context))"
+                                                Disabled="@(!_selectedPermissions.ContainsKey(context.Id) || !_selectedPermissions[context.Id].Any())">
+                                            Lưu
+                                        </MudButton>
+                                    </div>
+                                </MudPaper>
+                            </MudMenu>
+
+                            <MudMenu Icon="@Icons.Material.Filled.Remove"
+                                    Color="Color.Error"
+                                    Size="Size.Small"
+                                    AnchorOrigin="Origin.BottomCenter"
+                                    TransformOrigin="Origin.TopCenter"
+                                    Dense="true">
+                                <MudPaper Class="pa-3" Style="max-height: 300px; overflow-y: auto; min-width: 250px;">
+                                    <MudText Typo="Typo.subtitle2" Class="mb-2">
+                                        <b>Chọn quyền để xóa</b>
+                                    </MudText>
+                                    <MudDivider Class="mb-2" />
+                                
+                                    @if (context.Permissions != null && context.Permissions.Any())
+                                    {
+                                        <MudRadioGroup T="string"
+                                                    Value="_selectedPermissionToRevoke"
+                                                    ValueChanged="@(val => OnRevokePermissionChanged(context.Id, val))"
+                                                    Color="Color.Error"
+                                                    Class="radio-column">
+
+                                            @foreach (var permission in context.Permissions)
+                                            {
+                                                <MudRadio T="string"
+                                                        Value="@permission"
+                                                        Label="@GetPermissionDisplayName(permission)"
+                                                        Dense="true"
+                                                        Size="Size.Small"
+                                                        Class="mb-1 w-100" />
+                                            }
+
+                                        </MudRadioGroup>
+
+                                    }
+                                    else
+                                    {
+                                        <MudText Typo="Typo.body2" Class="text-center py-2" Color="Color.Default">
+                                            Người dùng chưa có quyền nào
+                                        </MudText>
+                                    }
+
+
+                                    <MudDivider Class="my-2" />
+                                
+                                    <div class="d-flex justify-end gap-2">
+                                        <MudButton Variant="Variant.Filled"
+                                                Color="Color.Error"
+                                                Size="Size.Small"
+                                                OnClick="@(() => RevokePermission(context))"
+                                                Disabled="@(string.IsNullOrEmpty(_selectedPermissionToRevoke) || _selectedUserIdForRevoke != context.Id)">
+                                            Xóa
+                                        </MudButton>
+                                    </div>
+                                </MudPaper>
+                            </MudMenu>
+                            <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                        Color="Color.Info"
+                                        Size="Size.Small"
+                                        OnClick="@(() => OpenPermissionDialog(context))" />
+                        </div>
+                    </MudTd>
+
+                </RowTemplate>
+                
+                <PagerContent>
+                    <div class="custom-pager-wrapper">
+                        <div class="pager-left">
+                            <MudText Typo="Typo.body2">
+                                Tổng số: <b>@_totalCount</b> quản trị viên
+                            </MudText>
+                        </div>
+                    </div>
+                </PagerContent>
+            </MudTable>
+        </MudForm>
+    </MudContainer>
+
+</div>
+
+@code {
+    private MudTable<AdminUser>? _table;
+    private List<AdminUser> _adminList = new();
+    private Dictionary<int, string> _departmentCache = new();
+    private Dictionary<string, List<string>> _selectedPermissions = new();
+    private string? _selectedPermissionToRevoke;
+    private string? _selectedUserIdForRevoke;
+    private int _totalCount = 0;
+    private bool _isLoading = false;
+
+    private List<string> _allPermissions = new()
+    {
+        "GrantPermission",
+        "Asset.Create",
+        "Asset.Assign",
+        "Asset.Delete",
+        "Asset.Update",
+        "Asset.GetHistory",
+        "Asset.Recall",
+        "User.Get",
+        "User.Create",
+        "User.Delete",
+        "User.RefreshToken",
+        "Department.Get",
+        "Department.Create",
+        "Department.Update",
+        "Department.Delete",
+        "Inventory.Create",
+        "Inventory.Update"
+    };
+
+public class DepartmentDetail
+{
+    public int Id { get; set; }
+
+    public string DepartmentName { get; set; } = "";
+
+    public string? Description { get; set; }
+
+    public int DepartmentStatus { get; set; }
+}
+
+
+private async Task<string?> GetDepartmentNameAsync(int departmentId)
+{
+    if (_departmentCache.TryGetValue(departmentId, out var cached))
+        return cached;
+
+    try
+    {
+        var department = await HttpClient.GetFromJsonAsync<DepartmentDetail>(
+            $"https://saturable-subfalciform-elayne.ngrok-free.dev/api/Department/{departmentId}"
+        );
+
+        if (department != null && !string.IsNullOrWhiteSpace(department.DepartmentName))
+        {
+            _departmentCache[departmentId] = department.DepartmentName;
+            return department.DepartmentName;
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Không thể lấy bộ phận {departmentId}: {ex.Message}");
+    }
+
+    return null;
+}
+
+
+    private async Task<TableData<AdminUser>> LoadServerData(
+        TableState state,
+        CancellationToken cancellationToken)
+    {
+        _isLoading = true;
+
+        try
+        {
+            var response = await HttpClient.GetAsync(
+                "https://saturable-subfalciform-elayne.ngrok-free.dev/api/Auth",
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Không thể tải danh sách người dùng", Severity.Error);
+                _totalCount = 0;
+                return new TableData<AdminUser>
+                {
+                    Items = new List<AdminUser>(),
+                    TotalItems = 0
+                };
+            }
+
+            var allUsers = await response.Content.ReadFromJsonAsync<List<AdminUser>>(cancellationToken: cancellationToken);
+            
+            _adminList = allUsers?.Where(u => u.Role == "Admin").ToList() ?? new();
+
+            await Task.WhenAll(
+                _adminList.Select(admin => LoadPermissionsForAdmin(admin))
+            );
+
+            await Task.WhenAll(
+                _adminList
+                    .Where(a => a.DepartmentId.HasValue)
+                    .Select(async admin =>
+                    {
+                        admin.DepartmentName = await GetDepartmentNameAsync(admin.DepartmentId!.Value);
+                    })
+            );
+
+            _totalCount = _adminList.Count;
+
+            return new TableData<AdminUser>
+            {
+                Items = _adminList,
+                TotalItems = _totalCount
+            };
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi: {ex.Message}", Severity.Error);
+            _totalCount = 0;
+            return new TableData<AdminUser>
+            {
+                Items = new List<AdminUser>(),
+                TotalItems = 0
+            };
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void OnPermissionChanged(string userId, string permission, bool isChecked)
+    {
+        if (!_selectedPermissions.ContainsKey(userId))
+        {
+            _selectedPermissions[userId] = new List<string>();
+        }
+
+        if (isChecked)
+        {
+            if (!_selectedPermissions[userId].Contains(permission))
+            {
+                _selectedPermissions[userId].Add(permission);
+            }
+        }
+        else
+        {
+            _selectedPermissions[userId].Remove(permission);
+        }
+        
+        StateHasChanged();
+    }
+
+
+    private bool IsPermissionSelected(string userId, string permission)
+    {
+        return _selectedPermissions.ContainsKey(userId) && _selectedPermissions[userId].Contains(permission);
+    }
+
+    private bool IsGrantButtonDisabled(string userId)
+    {
+        return !_selectedPermissions.ContainsKey(userId) || !_selectedPermissions[userId].Any();
+    }
+
+    private async Task GrantPermissions(AdminUser admin)
+    {
+        if (!_selectedPermissions.ContainsKey(admin.Id) || !_selectedPermissions[admin.Id].Any())
+        {
+            Snackbar.Add("Vui lòng chọn ít nhất một quyền", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var requestData = new
+            {
+                userId = admin.Id,
+                permissions = _selectedPermissions[admin.Id]
+            };
+
+            var response = await HttpClient.PostAsJsonAsync(
+                "https://saturable-subfalciform-elayne.ngrok-free.dev/api/admin/permissions/grant-permissions",
+                requestData);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Thêm quyền thành công", Severity.Success);
+                _selectedPermissions[admin.Id].Clear();
+                
+                if (_table != null)
+                {
+                    await _table.ReloadServerData();
+                }
+            }
+            else
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Không thể thêm quyền: {errorMessage}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi thêm quyền: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task RevokePermission(AdminUser admin)
+    {
+        if (string.IsNullOrEmpty(_selectedPermissionToRevoke) || _selectedUserIdForRevoke != admin.Id)
+        {
+            Snackbar.Add("Vui lòng chọn quyền để xóa", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var requestData = new
+            {
+                userId = admin.Id,
+                permission = _selectedPermissionToRevoke
+            };
+
+            var response = await HttpClient.PostAsJsonAsync(
+                "https://saturable-subfalciform-elayne.ngrok-free.dev/api/admin/permissions/revoke-permission",
+                requestData);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("Xóa quyền thành công", Severity.Success);
+                _selectedPermissionToRevoke = null;
+                _selectedUserIdForRevoke = null;
+                
+                if (_table != null)
+                {
+                    await _table.ReloadServerData();
+                }
+            }
+            else
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                Snackbar.Add($"Không thể xóa quyền: {errorMessage}", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi xóa quyền: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private void OpenPermissionDialog(AdminUser admin)
+    {
+        var parameters = new DialogParameters
+        {
+            { "Admin", admin }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true,
+            CloseButton = true,
+        };
+
+        DialogService.Show<AdminPermissionDialog>(
+            "Danh sách quyền",
+            parameters,
+            options);
+    }
+
+    private string GetPermissionDisplayName(string permission)
+    {
+        var permissionMap = new Dictionary<string, string>
+        {
+            { "GrantPermission", "Cấp quyền" },
+            { "Asset.Create", "Tạo tài sản" },
+            { "Asset.Assign", "Tạo phiếu bàn giao" },
+            { "Asset.Delete", "Xóa tài sản" },
+            { "Asset.Update", "Cập nhật tài sản" },
+            { "Asset.GetHistory", "Xem lịch sử tài sản" },
+            { "Asset.Recall", "Thu hồi tài sản" },
+            { "User.Get", "Xem người dùng" },
+            { "User.Create", "Tạo người dùng" },
+            { "User.Delete", "Xóa người dùng" },
+            { "User.RefreshToken", "Làm mới token người dùng" },
+            { "Department.Get", "Xem bộ phận" },
+            { "Department.Create", "Tạo bộ phận" },
+            { "Department.Update", "Cập nhật bộ phận" },
+            { "Department.Delete", "Xóa bộ phận" },
+            { "Inventory.Create", "Tạo kiểm kê" },
+            { "Inventory.Update", "Cập nhật kiểm kê" }
+        };
+
+        return permissionMap.ContainsKey(permission) 
+            ? permissionMap[permission] 
+            : permission;
+    }
+
+    private void OnRevokePermissionChanged(string userId, string permission)
+{
+    _selectedUserIdForRevoke = userId;
+    _selectedPermissionToRevoke = permission;
+}
+
+
+    private async Task LoadPermissionsForAdmin(AdminUser admin)
+    {
+        try
+        {
+            var response = await HttpClient.GetAsync(
+                $"https://saturable-subfalciform-elayne.ngrok-free.dev/api/admin/permissions/{admin.Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var permissions = await response.Content.ReadFromJsonAsync<List<string>>();
+                admin.Permissions = permissions ?? new List<string>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi load quyền user {admin.Id}: {ex.Message}");
+            admin.Permissions = new();
+        }
+    }
+
+    private IEnumerable<string> GetAvailablePermissions(AdminUser admin)
+    {
+        return _allPermissions
+            .Except(admin.Permissions ?? new List<string>());
+    }
+}
+
+<style>
+    .asset-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between; 
+    }
+
+    .asset-page-root {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 74px);
+    }
+
+    .mud-container {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        padding-left: 6px !important;   
+        padding-right: 6px !important;
+        margin-top: 10px !important;
+        max-width: 100% !important;
+    }
+
+    .rounded-form {
+        overflow: hidden;
+        border: 1px solid #b9b2b2;
+        border-radius: 0px 0px 0px 0px;
+    }
+
+    .custom-table-header .mud-table-head {
+        background-color: #2a5298;
+    }
+    
+    .custom-table-header thead.mud-table-head {
+        border-left: 1px solid #b9b2b2;
+        border-right: 1px solid #b9b2b2;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.3) !important;
+        color: white !important;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:last-child,
+    .custom-table-header .mud-table-body .mud-table-cell:last-child {
+        border-right: none !important;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .custom-table-header .mud-table-container .mud-table-body .mud-table-row:last-child .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .title-badge {
+        background-color: #ffffff;
+        padding: 6px 20px;
+        border-radius: 0 8px 0 8px;
+        border-left: 4px solid #169dca;
+        width: fit-content;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .header-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .custom-pager-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        min-height: 52px;
+    }
+
+    .pager-left {
+        color: #413e3e;
+    }
+
+</style>

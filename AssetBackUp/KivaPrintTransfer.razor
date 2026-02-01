@@ -1,0 +1,269 @@
+@inject IJSRuntime JSRuntime
+
+<MudDialog>
+    <DialogContent>
+        <div id="print-area" class="pa-8 print-container">
+            <div class="d-flex justify-space-between mb-8">
+                <div style="text-align: center; text-transform: uppercase;">
+                    <div style="font-weight: bold; font-size: 14px;">ICSP VIỆT NAM</div>
+                    <div style="font-size: 12px;">
+                        Số: @(string.IsNullOrWhiteSpace(Receipt.BatchId)
+                            ? Receipt.TransferId.ToString()
+                            : Receipt.BatchId.Substring(0, 8))/BBĐC-ICSP
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-weight: bold; font-size: 14px;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                    <div style="text-decoration: underline; font-weight: bold; font-size: 13px;">Độc lập - Tự do - Hạnh phúc</div>
+                    <div style="font-style: italic; font-size: 12px; margin-top: 5px;">
+                        Hà Nội, ngày @Receipt.CreatedAt.Day tháng @Receipt.CreatedAt.Month năm @Receipt.CreatedAt.Year
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 30px;">
+                <h2 style="font-weight: bold; text-transform: uppercase;">BIÊN BẢN ĐIỀU CHUYỂN TÀI SẢN</h2>
+                <p style="font-style: italic;">(V/v: @(Receipt.Purpose ?? "Điều chuyển tài sản giữa các bộ phận"))</p>
+            </div>
+
+            <div class="mb-4">
+                <p>Hôm nay, tại văn phòng Công ty, chúng tôi tiến hành điều chuyển tài sản giữa các bộ phận với các thành phần sau:</p>
+                <div style="display: grid; grid-template-columns: 180px 1fr; gap: 8px; margin-top: 10px;">
+                    <span style="font-weight: bold;">Bộ phận điều chuyển:</span>
+                    <span>
+                        <strong>@(Receipt.FromDepartment?.DepartmentName ?? "—")</strong>
+                    </span>
+                    
+                    <span style="font-weight: bold;">Bộ phận nhận điều chuyển:</span>
+                    <span>
+                        <strong>@(Receipt.ToDepartment?.DepartmentName ?? "—")</strong>
+                    </span>
+
+                    <span style="font-weight: bold;">Người phụ trách:</span>
+                    <span>
+                        <strong>@(Receipt.CreatedByUser?.FullName ?? "Ban Nhân Sự")</strong>
+                    </span>
+                </div>
+            </div>
+
+            <table class="print-table">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">STT</th>
+                        <th>Mã tài sản</th>
+                        <th>Tên tài sản/Thiết bị</th>        
+                        <th>Số lượng</th>
+                        <th>Tình trạng</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Assets != null && Assets.Any())
+                    {
+                        var index = 1;
+                        foreach (var asset in Assets)
+                        {
+                            <tr>
+                                <td style="text-align: center;">@index</td>
+                                <td style="text-align: center;">@asset.AssetCode</td>
+                                <td>@asset.AssetName</td>
+                                <td style="text-align: center;">01</td>
+                                <td style="text-align: center;">Tốt</td>
+                                <td>@(asset.Note ?? "")</td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align: center; font-style: italic;">Không có tài sản nào được điều chuyển</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <div style="margin-top: 10px; font-weight: bold;">
+                Tổng số lượng tài sản điều chuyển: @(Assets?.Count ?? 0)
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Receipt.Note))
+            {
+                <div style="margin-top: 20px;">
+                    <p style="font-weight: bold;">Ghi chú/Lý do điều chuyển:</p>
+                    <p style="font-style: italic; white-space: pre-line;">@Receipt.Note</p>
+                </div>
+            }
+
+            <div style="margin-top: 20px; font-style: italic; font-size: 13px;">
+                <p><strong>Trách nhiệm của các bên:</strong></p>
+                <ul style="margin-left: 20px;">
+                    <li>Bộ phận điều chuyển có trách nhiệm giao đầy đủ tài sản theo danh sách, đảm bảo tài sản ở tình trạng tốt.</li>
+                    <li>Bộ phận nhận điều chuyển có trách nhiệm tiếp nhận, kiểm tra và quản lý tài sản theo quy định của Công ty.</li>
+                    <li>Hai bên thống nhất về số lượng, tình trạng tài sản tại thời điểm bàn giao.</li>
+                </ul>
+            </div>
+
+            <div class="d-flex justify-space-around mt-10" style="text-align: center;">
+                <div>
+                    <p style="font-weight: bold;">ĐẠI DIỆN BỘ PHẬN ĐIỀU CHUYỂN</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>.......................</strong></p>
+                </div>
+                <div>
+                    <p style="font-weight: bold;">ĐẠI DIỆN BỘ PHẬN NHẬN</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>.......................</strong></p>
+                </div>
+                <div>
+                    <p style="font-weight: bold;">NGƯỜI PHỤ TRÁCH</p>
+                    <p style="font-style: italic; font-size: 12px;">(Ký, ghi rõ họ tên)</p>
+                    <div style="height: 70px;"></div>
+                    <p><strong>@(Receipt.CreatedByUser?.FullName ?? ".....................")</strong></p>
+                </div>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Text">Đóng</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Print" 
+                   OnClick="Print"
+                   Class="btn-save">In biên bản</MudButton>
+        <MudButton StartIcon="@Icons.Material.Filled.Download" 
+                   OnClick="DownloadPDF"
+                   Class="btn-dow">Xuất PDF</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+    [Parameter] public Handover Receipt { get; set; }
+    [Parameter] public List<AssetInfo> Assets { get; set; } = new();
+
+    private void Close() => MudDialog.Cancel();
+
+    private async Task Print()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.print");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi in: {ex.Message}");
+        }
+    }
+
+    private async Task DownloadPDF()
+    {
+        try
+        {
+            var fileName = $"BienBanDieuChuyen_{Receipt.TransferId}_{DateTime.Now:yyyyMMdd}.pdf";
+            await JSRuntime.InvokeVoidAsync("downloadPDF", "print-area", fileName);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải PDF: {ex.Message}");
+        }
+    }
+}
+
+<style>
+    .print-container {
+        font-family: 'Times New Roman', Times, serif;
+        background-color: white;
+        color: black;
+        line-height: 1.6;
+    }
+    
+    .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    
+    .print-table th, .print-table td {
+        border: 1px solid black;
+        padding: 8px;
+        text-align: left;
+    }
+    
+    .print-table th {
+        background-color: #f2f2f2 !important;
+        text-align: center;
+        font-weight: bold;
+    }
+
+    /* CSS để ẩn các thành phần khác khi in */
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+        
+        #print-area, #print-area * {
+            visibility: visible;
+        }
+        
+        #print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .mud-dialog-actions {
+            display: none !important;
+        }
+        
+        .print-table th {
+            background-color: #f2f2f2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+
+    /* Hiệu ứng cho nút In */
+    .btn-save {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%) !important;
+        box-shadow: 0 4px 15px rgba(0, 180, 219, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 180, 219, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-save:active {
+        transform: translateY(0);
+    }
+
+    /* Hiệu ứng cho nút Download */
+    .btn-dow {
+        background: linear-gradient(135deg, #c11a7e 0%, #c01430 100%) !important;
+        box-shadow: 0 4px 15px rgba(186, 14, 100, 0.3) !important;
+        color: white !important;
+        border-radius: 8px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 8px 20px !important;
+    }
+
+    .btn-dow:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(170, 10, 117, 0.4) !important;
+        filter: brightness(1.1);
+    }
+
+    .btn-dow:active {
+        transform: translateY(0);
+    }
+</style>

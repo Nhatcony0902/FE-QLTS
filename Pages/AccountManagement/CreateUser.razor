@@ -1,0 +1,269 @@
+@page "/managerAccount/addUser"
+@using AssetManagement_FrontEnd.Services.Account
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@using System.Text.RegularExpressions
+@inject IAccountService AccountService
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8">
+	<MudPaper Elevation="4" Class="pa-8">
+		<div class="d-flex justify-content-between align-items-center mb-6 border-bottom pb-3">
+			<MudText Typo="Typo.h5" Class="fw-bold">THÊM TÀI KHOẢN CHO NHÂN VIÊN</MudText>
+			<MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="BackToList" />
+		</div>
+
+		<MudText Typo="Typo.subtitle2" Class="mb-6 text-muted uppercase">Thông tin cơ bản  ( * là các trường thông tin không được để trống )</MudText>
+
+		<MudForm @bind-IsValid="@_formIsValid">
+
+			<MudGrid Spacing="3">
+				<MudItem xs="12" sm="6">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">HỌ VÀ TÊN *</MudText>
+					<MudTextField @bind-Value="user.FullName" Required="true"
+								  RequiredError="Họ và tên không được để trống!"
+								  Placeholder="Nhập họ và tên" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+				</MudItem>
+
+				<MudItem xs="12" sm="6">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">TÊN ĐĂNG NHẬP *</MudText>
+					<MudTextField @bind-Value="user.Username" Placeholder="Nhập tên đăng nhập"
+								  Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true"
+								  Required="true"
+								  RequiredError="Tên đăng nhập không được để trống!" />
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">MẬT KHẨU *</MudText>
+					<MudTextField @bind-Value="user.Password"
+								  Placeholder="Nhập mật khẩu mạnh"
+								  Variant="Variant.Outlined"
+								  Margin="Margin.Dense"
+								  InputType="InputType.Password"
+								  FullWidth="true"
+								  Validation="@(new Func<string, IEnumerable<string>>(PasswordStrength))"
+								  Immediate="true" />
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">NHẬP LẠI MẬT KHẨU *</MudText>
+					<MudTextField @bind-Value="ConfirmPassword"
+								  Placeholder="Nhập lại mật khẩu"
+								  Variant="Variant.Outlined"
+								  Margin="Margin.Dense"
+								  InputType="InputType.Password"
+								  FullWidth="true"
+								  Validation="@(new Func<string, string>(PasswordMatch))"
+								  Immediate="true" />
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">EMAIL *</MudText>
+					<MudTextField @bind-Value="user.Email" Placeholder="Nhập email nhân viên"
+								  Validation="@(new Func<string, string>(EmailValidation))"
+								  Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true"
+								  Required="true"
+								  RequiredError="Email không được để trống!" />
+				</MudItem>
+
+				<MudItem xs="12" sm="6">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">SỐ ĐIỆN THOẠI *</MudText>
+					<MudTextField @bind-Value="user.PhoneNumber"
+								  Placeholder="Ví dụ: 0987654321"
+								  Variant="Variant.Outlined"
+								  Margin="Margin.Dense"
+								  FullWidth="true"
+								  Required="true"
+								  RequiredError="Số điện thoại không được để trống!"
+								  Validation="@(new Func<string, string>(PhoneValidation))" />
+				</MudItem>
+
+				<MudItem xs="12" sm="6">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">NGÀY SINH *</MudText>
+					<MudDatePicker @bind-Date="user.DateOfBirth"
+								   Placeholder="Chọn ngày sinh"
+								   Variant="Variant.Outlined"
+								   Margin="Margin.Dense"
+								   DateFormat="dd/MM/yyyy"
+								   Required="true"
+								   RequiredError="Vui lòng chọn ngày sinh!"
+								   Validation="@(new Func<DateTime?, string>(ValidateBirthDate))"
+								   MaxDate="DateTime.Now" />
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">ĐỊA CHỈ *</MudText>
+					<MudTextField @bind-Value="user.Address" Placeholder="Nhập địa chỉ chi tiết"
+								  Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" FullWidth="true"
+								  Required="true"
+								  RequiredError="Vui lòng nhập địa chỉ" />
+				</MudItem>
+
+				<MudItem xs="12" sm="6">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">VAI TRÒ HỆ THỐNG *</MudText>
+					<MudSelect T="bool" @bind-Value="user.IsAdmin"
+							   Variant="Variant.Outlined" Margin="Margin.Dense"
+							   AnchorOrigin="Origin.BottomCenter">
+						<MudSelectItem Value="false">
+							<div class="d-flex align-center">
+								<MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Class="mr-2" Color="Color.Info" />
+								Nhân viên (User)
+							</div>
+						</MudSelectItem>
+						<MudSelectItem Value="true">
+							<div class="d-flex align-center">
+								<MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" Size="Size.Small" Class="mr-2" Color="Color.Error" />
+								Quản trị viên (Admin)
+							</div>
+						</MudSelectItem>
+					</MudSelect>
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">PHÒNG BAN LÀM VIỆC *</MudText>
+					<MudSelect T="int?" @bind-Value="user.departmentId"
+							   Placeholder="CHỌN PHÒNG BAN"
+							   Variant="Variant.Outlined"
+							   Margin="Margin.Dense"
+							   Required="true"
+							   RequiredError="Vui lòng chọn phòng ban!">
+
+						@if (Departments == null || !Departments.Any())
+						{
+							<MudSelectItem T="int?" Disabled="true" Value="null">Đang tải dữ liệu...</MudSelectItem>
+						}
+						else
+						{
+							@foreach (var dept in Departments)
+							{
+								<MudSelectItem T="int?" Value="@dept.Id">@dept.DepartmentName</MudSelectItem>
+							}
+						}
+					</MudSelect>
+				</MudItem>
+
+				<MudItem xs="12" Class="mt-4">
+					<MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Disabled="@(!_formIsValid)" Immediate="true" OnClick="HandleSubmit" Class="py-3 fw-bold shadow-none" Style="background-color: #3f51b5;">
+						THÊM MỚI
+					</MudButton>
+				</MudItem>
+			</MudGrid>
+		</MudForm>
+	</MudPaper>
+</MudContainer>
+
+@code {
+	private User user = new() { IsAdmin = false };
+	private string ConfirmPassword;
+	private List<SelectDepartmemt.Department> Departments = new();
+	private bool _formIsValid;
+
+	protected override async Task OnInitializedAsync()
+	{
+		Departments = await AccountService.GetActiveDepartmentsAsync();
+	}
+
+	private IEnumerable<string> PasswordStrength(string pw)
+	{
+		if (string.IsNullOrWhiteSpace(pw))
+		{
+			yield return "Mật khẩu không được để trống!";
+			yield break;
+		}
+		if (pw.Length < 6)
+			yield return "Mật khẩu phải có ít nhất 6 ký tự!";
+		if (!pw.Any(char.IsUpper))
+			yield return "Phải chứa ít nhất 1 ký tự viết hoa!";
+		if (!pw.Any(char.IsDigit))
+			yield return "Phải chứa ít nhất 1 ký tự số!";
+		if (!pw.Any(ch => !char.IsLetterOrDigit(ch)))
+			yield return "Phải chứa ít nhất 1 ký tự đặc biệt (@, #, !, ...)!";
+	}
+
+	private string PasswordMatch(string arg)
+	{
+		if (user.Password != arg)
+			return "Mật khẩu nhập lại không khớp!";
+		return null;
+	}
+
+	private string PhoneValidation(string phone)
+	{
+		if (string.IsNullOrWhiteSpace(phone)) return "Số điện thoại không được để trống!";
+
+		if (!Regex.IsMatch(phone, @"^[0-9]+$"))
+			return "Số điện thoại chỉ được phép chứa các chữ số!";
+
+		if (phone.Length < 10 || phone.Length > 11)
+			return "Số điện thoại phải có từ 10 đến 11 chữ số!";
+
+		return null;
+	}
+
+	private string ValidateBirthDate(DateTime? date)
+	{
+		if (date == null) return "Vui lòng chọn ngày sinh!";
+
+		if (date.Value.Date > DateTime.Today)
+			return "Ngày sinh không thể lớn hơn ngày hiện tại!";
+
+		return null;
+	}
+
+	private async Task HandleSubmit()
+	{
+		
+		if (user.Password != ConfirmPassword)
+		{
+			Snackbar.Add("Mật khẩu nhập lại không khớp!", Severity.Error);
+			return;
+		}
+
+		user.Status = 1;
+		try
+		{
+			var result = await AccountService.CreateUser(user);
+
+			if (result != null)
+			{
+				Snackbar.Add($"Thêm tài khoản {user.Username} thành công!", Severity.Success);
+				NavigationManager.NavigateTo("/managerAccount");
+			}
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add(ex.Message, Severity.Error);
+		}
+
+	}
+	private void BackToList() => NavigationManager.NavigateTo("/managerAccount");
+
+	public string EmailValidation(string email)
+	{
+		if (string.IsNullOrWhiteSpace(email))
+		{
+			return "Email không được để trống!";
+		}
+		var attribute = new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
+		if (!attribute.IsValid(email))
+		{
+			return "Định dạng email không hợp lệ!";
+		}
+
+		return null;
+	}
+	private string FormatErrorMessage(string rawError)
+	{
+		if (string.IsNullOrWhiteSpace(rawError)) return "Lỗi không xác định.";
+
+		if (rawError.Contains("already taken", StringComparison.OrdinalIgnoreCase))
+			return "Tên đăng nhập đã tồn tại!";
+
+		if (rawError.Contains("Email", StringComparison.OrdinalIgnoreCase) && rawError.Contains("invalid"))
+			return "Email không hợp lệ!";
+
+		if (rawError.Length > 100)
+			return "Dữ liệu không hợp lệ hoặc lỗi máy chủ.";
+
+		return rawError;
+	}
+}

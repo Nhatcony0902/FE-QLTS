@@ -1,0 +1,458 @@
+@page "/kiva-asset-history"
+@inject HistoryService HistoryService
+@inject ISnackbar Snackbar
+
+<div class="asset-page-root">
+    <div class="asset-title-bar mt-0 px-4">
+        <div class="title-badge d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.Timeline"
+                    Size="Size.Medium"
+                    Style="color: #169dca;"
+                    Class="mr-2" />
+            <MudText Class="header-title"
+                    Style="white-space: nowrap; font-size: 1.1rem; color: #169dca;">
+                Lịch sử biến động tài sản
+            </MudText>
+        </div>
+
+        <div class="d-flex align-center gap-2">
+            <MudTooltip Text="@(_hideToolbar ? "Hiện thanh công cụ" : "Ẩn thanh công cụ")">
+                <MudIconButton Icon="@(_hideToolbar ? Icons.Material.Filled.Fullscreen : Icons.Material.Filled.FullscreenExit)" 
+                              Color="Color.Default" 
+                              Size="Size.Medium"
+                              OnClick="ToggleToolbar"
+                              Class="toggle-toolbar-btn" />
+            </MudTooltip>
+        </div>
+    </div>
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-0 pb-4" Gutters="false">
+        <!-- Toolbar -->
+        <div class="toolbar-container @(_hideToolbar ? "hidden" : "")">
+            <div class="header-container">
+                <div class="custom-header-wrapper px-0">
+                    <div class="d-flex align-center w-100 gap-4">
+                        <div class="flex-grow-1 ps-3" style="max-width: 300px;">
+                            <MudTextField T="string" 
+                                        Placeholder="Tìm kiếm" 
+                                        Value="_searchText"
+                                        ValueChanged="OnSearch"
+                                        DebounceInterval="500"
+                                        Clearable="true"
+                                        Variant="Variant.Outlined" 
+                                        Margin="Margin.Dense"
+                                        Adornment="Adornment.Start"
+                                        AdornmentIcon="@Icons.Material.Filled.Search"
+                                        Immediate="true"
+                                        Class="header-search-input"
+                                        Underline="false"
+                                        Style="background-color: rgb(255, 255, 255);"/>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <MudForm Class="rounded-form">
+            <MudTable ServerData="ServerReload" 
+                    @ref="_table"
+                    FixedHeader="true"
+                    Hover="true" 
+                    Bordered="true" 
+                    Dense="true" 
+                    Striped="true" 
+                    T="History"
+                    Elevation="0" 
+                    Height="@(_hideToolbar ? "calc(100vh - 258px)" : "calc(100vh - 321px)")"
+                    Class="custom-table-header table-user">
+                <HeaderContent>
+                    <MudTh Style="text-align: center; width: 150px;">
+                        <MudMenu Dense="true"
+                                OffsetY="true"
+                                AnchorOrigin="Origin.BottomCenter"
+                                TransformOrigin="Origin.TopCenter">
+                            <ActivatorContent>
+                                <div class="d-flex align-center justify-center gap-1 action-type-header">
+                                    <MudText Typo="Typo.subtitle2" Style="color: white;">
+                                        @( _actionTypeFilter != null
+                                            ? GetActionTypeDisplay(_actionTypeFilter)
+                                            : "Hành động")
+                                    </MudText>
+                                    <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown"
+                                            Style="color: white;" />
+                                </div>
+                            </ActivatorContent>
+
+                            <ChildContent>
+                                <MudMenuItem OnClick="@(() => ApplyActionTypeFilter(null))">
+                                    Tất cả
+                                </MudMenuItem>
+
+                                @foreach (var item in _actionTypes)
+                                {
+                                    <MudMenuItem OnClick="@(() => ApplyActionTypeFilter(item))">
+                                        @GetActionTypeDisplay(item)
+                                    </MudMenuItem>
+                                }
+                            </ChildContent>
+                        </MudMenu>
+                    </MudTh>
+
+                    <MudTh Style="text-align: center;">Mô tả</MudTh>
+                    <MudTh Style="text-align: center; width: 150px;">Tên tài sản</MudTh>
+                    <MudTh Style="text-align: center; width: 130px;">Ngày thực hiện</MudTh>
+                    <MudTh Style="text-align: center; width: 120px;">Người thực hiện</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Loại hành động" Style="text-align: center;">
+                        @{
+                            var actionColor = GetActionColor(context.ActionType);
+                            string rgbaColor = actionColor switch
+                            {
+                                Color.Success => "76, 175, 80",
+                                Color.Info => "33, 150, 243",
+                                Color.Warning => "255, 167, 38",
+                                Color.Error => "244, 67, 54",
+                                Color.Primary => "42, 82, 152",
+                                _ => "158, 158, 158"
+                            };
+                        }
+                        <MudChip T="string" 
+                                Color="@actionColor" 
+                                Size="Size.Small" 
+                                Variant="Variant.Outlined" 
+                                Class="font-weight-bold d-inline-flex justify-center px-2 ma-0"
+                                Style="@($"width: fit-content; min-width: 90px; background-color: rgba({rgbaColor}, 0.1); border: 1px solid rgba({rgbaColor}, 0.5); border-radius: 12px; font-size: 0.7rem; height: 22px;")">
+                            @GetActionTypeDisplay(context.ActionType)
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Mô tả">
+                        <MudText Typo="Typo.body2" Style="font-size: 0.85rem;">
+                            @context.Descriptions
+                        </MudText>
+                    </MudTd>
+                    <MudTd DataLabel="Tên tài sản">
+                        <MudText Typo="Typo.body2" Style="font-weight: 600; color: #2a5298;">
+                            @context.AssetName
+                        </MudText>
+                    </MudTd>
+                    <MudTd DataLabel="Ngày thực hiện" Style="text-align: center;">
+                        <div class="d-flex flex-column align-center">
+                            <MudText Typo="Typo.body2" Style="font-size: 0.85rem;">
+                                @context.ActionDate.ToString("dd/MM/yyyy")
+                            </MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                @context.ActionDate.ToString("HH:mm:ss")
+                            </MudText>
+                        </div>
+                    </MudTd>
+                    <MudTd DataLabel="Người thực hiện" Style="text-align: center;">
+                        <MudChip T="string" 
+                                Icon="@Icons.Material.Filled.Person"
+                                Size="Size.Small" 
+                                Color="Color.Success"
+                                Variant="Variant.Text"
+                                Class="ma-0"
+                                Style="font-size: 0.8rem;">
+                            @context.CreatedByUser?.username
+                        </MudChip>
+                    </MudTd>
+                </RowTemplate>
+                <LoadingContent>
+                    <MudText Typo="Typo.body1" Align="Align.Center" Class="py-8">
+                        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                        Đang tải dữ liệu...
+                    </MudText>
+                </LoadingContent>
+                <NoRecordsContent>
+                    <MudText Typo="Typo.body2" Align="Align.Center" Class="py-6">
+                        Không tìm thấy lịch sử phù hợp
+                    </MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <div class="custom-pager-wrapper">
+                        <div class="pager-left">
+                            <MudText Typo="Typo.body2">
+                                Tổng số: <b>@_totalItems</b> bản ghi
+                            </MudText>
+                        </div>
+                        <div class="pager-right">
+                            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" 
+                                            RowsPerPageString="Số dòng mỗi trang:" />
+                        </div>
+                    </div>
+                </PagerContent>
+            </MudTable>
+        </MudForm>
+    </MudContainer>
+</div>
+
+@code {
+    private MudTable<History> _table;
+    private bool _hideToolbar = false;
+    private string _searchText = "";
+    private string? _actionTypeFilter = null;
+    private int _totalItems;
+
+    private readonly List<string> _actionTypes = new()
+    {
+        "CREATE",
+        "UPDATE",
+        "DELETE",
+        "HANDOVER",
+        "TRANSFER_DEPARTMENT",
+        "TRANSFER_REJECTED",
+        "RECALL",
+
+    };
+
+    private async Task<TableData<History>> ServerReload(TableState state, CancellationToken token)
+    {
+        try
+        {
+            // Đảm bảo table luôn reset về trang 1 khi filter thay đổi
+            var currentPage = state.Page + 1;
+            
+            var response = await HistoryService.GetAssetHistoryAsync(
+                currentPage, 
+                state.PageSize,
+                _searchText,
+                _actionTypeFilter,
+                token);
+
+            if (response == null || response.listAssetHistory == null)
+            {
+                _totalItems = 0;
+                return new TableData<History>
+                {
+                    TotalItems = 0,
+                    Items = Array.Empty<History>()
+                };
+            }
+
+            _totalItems = response.totalCount;
+
+            return new TableData<History>
+            {
+                TotalItems = response.totalCount,
+                Items = response.listAssetHistory
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            return new TableData<History>
+            {
+                TotalItems = _totalItems,
+                Items = _table?.Items ?? Array.Empty<History>()
+            };
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi tải dữ liệu: {ex.Message}", Severity.Error);
+            return new TableData<History> 
+            { 
+                TotalItems = 0, 
+                Items = Array.Empty<History>() 
+            };
+        }
+    }
+
+
+    private async Task OnSearch(string text)
+    {
+        if (_searchText == text)
+            return;
+
+        _searchText = text;
+        
+        // Reset về trang đầu tiên khi search
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+
+    private async Task ApplyActionTypeFilter(string? actionType)
+    {
+        if (_actionTypeFilter == actionType)
+            return;
+            
+        _actionTypeFilter = actionType;
+        
+        // Reset về trang đầu tiên khi filter
+        if (_table != null)
+        {
+            // Quan trọng: Gọi NavigateTo để reset page về 0
+            _table.NavigateTo(Page.First);
+            await Task.Delay(50); // Đợi một chút để state cập nhật
+            await _table.ReloadServerData();
+        }
+    }
+
+    private void ToggleToolbar() => _hideToolbar = !_hideToolbar;
+
+    private string GetActionTypeDisplay(string actionType)
+    {
+        return actionType switch
+        {
+            "CREATE" => "Tạo mới",
+            "UPDATE" => "Cập nhật",
+            "DELETE" => "Xóa",
+            "TRANSFER_DEPARTMENT" => "Điều chuyển",
+            "HANDOVER" => "Bàn giao",
+            "TRANSFER_REJECTED" => "Từ chối",
+            "RECALL" => "Thu hồi",
+            _ => actionType
+        };
+    }
+    private Color GetActionColor(string actionType)
+    {
+        return actionType switch
+        {
+            "CREATE" => Color.Success,
+            "UPDATE" => Color.Info,
+            "DELETE" => Color.Error,
+            "HANDOVER" => Color.Tertiary,
+            "TRANSFER_DEPARTMENT" => Color.Primary,
+            "TRANSFER_REJECTED" => Color.Error,
+            "RECALL" => Color.Warning,
+            _ => Color.Default
+        };
+    }
+}
+
+<style>
+    /* Tái sử dụng CSS từ asset-list */
+    .toggle-toolbar-btn {
+        transition: transform 0.3s ease, background-color 0.3s ease;
+        border-radius: 10px;
+    }
+
+    .toggle-toolbar-btn:hover {
+        transform: scale(1.1);
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    .toolbar-container {
+        max-height: 500px;
+        overflow: hidden;
+        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.3s ease,
+                    margin-bottom 0.3s ease;
+        opacity: 1;
+        margin-bottom: 0;
+    }
+
+    .toolbar-container.hidden {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+    }
+
+    .header-search-input .mud-input-adornment-start svg {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(117, 117, 117, 0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+    }
+
+    .custom-header-wrapper {
+        display: flex;
+        background-color: #f8f9fa;
+        align-items: center;
+        height: 62px;
+        width: 100%;
+        color: white;
+        border: 1px solid #b9b2b2;
+        border-bottom: none;
+        border-radius: 4px 4px 0px 0px;
+    }
+
+    .header-search-input.mud-input-control {
+        border-radius: 4px !important;
+        height: 38px;
+        border: 1.5px solid #d2cccc !important; 
+        overflow: hidden;
+    }
+
+    .header-search-input .mud-input-outlined-border {
+        border: none !important;
+    }
+
+    .header-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .mud-container {
+        padding-left: 6px !important;   
+        padding-right: 6px !important;
+        margin-top: 10px !important;
+        max-width: 100% !important;    
+    }
+
+    .custom-table-header .mud-table-head {
+        background-color: #2a5298;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.3) !important;
+        color: white !important;
+        background-color: #2a5298 !important;
+    }
+
+    .custom-table-header thead.mud-table-head {
+        border-left: 1px solid #b9b2b2;
+        border-right: 1px solid #b9b2b2;
+    }
+
+    .rounded-form {
+        overflow: hidden;
+        border: 1px solid #b9b2b2;
+        border-radius: 0px 0px 8px 8px;
+    }
+
+    .custom-pager-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        min-height: 52px;
+    }
+
+    .pager-left {
+        color: #413e3e;
+    }
+
+    .title-badge {
+        background-color: #ffffff;
+        padding: 6px 20px;
+        border-radius: 0 8px 0 8px;
+        border-left: 4px solid #169dca;
+        width: fit-content;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .asset-page-root {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 74px);
+    }
+
+    .asset-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between; 
+    }
+</style>

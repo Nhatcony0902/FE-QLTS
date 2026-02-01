@@ -1,0 +1,535 @@
+@page "/inventory-list"
+@inject InventoryService InventoryService
+@inject AuthService AuthService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<div class="asset-page-root">
+    <div class="asset-title-bar mt-0 px-3">
+        <div class="title-badge d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.Inventory"
+                    Size="Size.Medium"
+                    Style="color: #169dca;"
+                    Class="mr-2" />
+            <MudText Class="header-title"
+                    Style="white-space: nowrap; font-size: 1.1rem; color: #169dca;">
+                Danh sách kiểm kê tài sản
+            </MudText>
+        </div>
+
+        <div class="d-flex align-center gap-2">
+            <MudButton Variant="Variant.Filled"
+                    Color="Color.Tertiary"
+                    StartIcon="@Icons.Material.Filled.Add"
+                    Size="Size.Medium"
+                    Class="btn-add-asset"
+                    OnClick="OpenCreateInventoryDialog">
+                Tạo phiếu kiểm kê
+            </MudButton>
+        </div>
+    </div>
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-0 pb-4" Gutters="false">
+        <MudForm Class="rounded-form">
+        <MudTable @ref="_table"
+                T="InventoryService.InventoryDto"
+                ServerData="LoadServerData"
+                Hover="true"
+                Dense="true"
+                Bordered="true"
+                Striped="true"
+                Elevation="0"
+                Height="535px"
+                Loading="@_loading"
+                RowsPerPageOptions="new int[] { 15, 25, 50, 100 }"
+                Class="custom-table-header">
+          
+                <HeaderContent>
+                    <MudTh Style="text-align: center;">Mã phiếu</MudTh>
+                    <MudTh Style="text-align: center;">Ngày lập kế hoạch</MudTh>
+                    <MudTh Style="text-align: center;">Ngày kiểm kê</MudTh>
+                    <MudTh Style="text-align: center;">
+                        <MudMenu Dense="true"
+                                AnchorOrigin="Origin.BottomCenter"
+                                TransformOrigin="Origin.TopCenter">
+                            <ActivatorContent>
+                                <div class="d-flex align-center justify-center gap-1 department-header-filter">
+                                    <span style="font-weight: bold;">Bộ phận</span>
+                                    <MudIcon Icon="@Icons.Material.Filled.FilterAlt"
+                                            Size="Size.Small"
+                                            Color="@(_departmentFilter != null ? Color.Warning : Color.Default)" />
+                                </div>
+                            </ActivatorContent>
+                            <ChildContent>
+                                <MudMenuItem OnClick="@(() => ApplyDepartmentFilter(null))">
+                                    Tất cả
+                                </MudMenuItem>
+                                @foreach (var dept in _departments)
+                                {
+                                    <MudMenuItem OnClick="@(() => ApplyDepartmentFilter(dept.id))">
+                                        @dept.departmentName
+                                    </MudMenuItem>
+                                }
+                            </ChildContent>
+                        </MudMenu>
+                    </MudTh>
+                    <MudTh Style="text-align: center;">Người kiểm kê</MudTh>
+                    <MudTh Style="text-align: center;">SL sổ sách</MudTh>
+                    <MudTh Style="text-align: center;">SL thực tế</MudTh>
+                    <MudTh Style="text-align: center;">Chênh lệch</MudTh>
+                    <MudTh Style="text-align: center;">Ghi chú</MudTh>
+                    <MudTh Style="text-align: center;">
+                        <MudMenu Dense="true"
+                                AnchorOrigin="Origin.BottomCenter"
+                                TransformOrigin="Origin.TopCenter">
+                            <ActivatorContent>
+                                <div class="d-flex align-center justify-center gap-1 status-header-filter">
+                                    <span style="font-weight: bold;">Trạng thái</span>
+                                    <MudIcon Icon="@Icons.Material.Filled.FilterAlt"
+                                            Size="Size.Small"
+                                            Color="@(_statusFilter != null ? Color.Warning : Color.Default)" />
+                                </div>
+                            </ActivatorContent>
+                            <ChildContent>
+                                <MudMenuItem OnClick="@(() => ApplyStatusFilter(null))">
+                                    Tất cả
+                                </MudMenuItem>
+                                <MudMenuItem OnClick="@(() => ApplyStatusFilter("Chưa kiểm kê"))">
+                                    Chưa kiểm kê
+                                </MudMenuItem>
+                                <MudMenuItem OnClick="@(() => ApplyStatusFilter("Khớp số liệu"))">
+                                    Khớp số liệu
+                                </MudMenuItem>
+                                <MudMenuItem OnClick="@(() => ApplyStatusFilter("Chênh lệch"))">
+                                    Chênh lệch
+                                </MudMenuItem>
+                            </ChildContent>
+                        </MudMenu>
+                    </MudTh>
+                    <MudTh Style="text-align: center;">Thao tác</MudTh>
+                </HeaderContent>
+
+                <RowTemplate>
+                    <MudTd Style="text-align: center;">
+                        <MudText Typo="Typo.body2" Style="font-weight: 500;">
+                            @context.InventoryId
+                        </MudText>
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        @context.PlanDate.ToString("dd/MM/yyyy HH:mm")
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        @if (context.InventoryDate.Year > 1)
+                        {
+                            @context.InventoryDate.ToString("dd/MM/yyyy HH:mm")
+                        }
+                        else
+                        {
+                            <span style="color: #9e9e9e;">—</span>
+                        }
+                    </MudTd>
+
+                    <MudTd>
+                        @(context.Department?.DepartmentName ?? "—")
+                    </MudTd>
+
+                    <MudTd>
+                        @(context.User?.Fullname ?? context.User?.Username ?? "—")
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        <MudText Typo="Typo.body2" Style="font-weight: 500;">
+                            @context.BookQuantity
+                        </MudText>
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        <MudText Typo="Typo.body2" Style="font-weight: 500;">
+                            @context.ActualQuantity
+                        </MudText>
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        @{
+                            var diff = context.Difference;
+                            var diffColor = diff == 0 ? "color: #4caf50;" : (diff > 0 ? "color: #2196f3;" : "color: #f44336;");
+                            var diffSign = diff > 0 ? "+" : "";
+                        }
+                        <MudText Typo="Typo.body2" Style="@($"font-weight: 600; {diffColor}")">
+                            @diffSign@diff
+                        </MudText>
+                    </MudTd>
+
+                    <MudTd>
+                        <div style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                             title="@context.Note">
+                            @(context.Note ?? "—")
+                        </div>
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        @{
+                            var statusColor = GetStatusColor(context.Status);
+                            string rgbaColor = statusColor switch
+                            {
+                                Color.Warning => "255, 152, 0",
+                                Color.Success => "76, 175, 80",
+                                Color.Error => "244, 67, 54",
+                                Color.Info => "33, 150, 243",
+                                _ => "158, 158, 158"
+                            };
+                        }
+                        <MudChip T="string" 
+                                 Color="@statusColor" 
+                                 Size="Size.Small"
+                                 Variant="Variant.Outlined"
+                                 Class="font-weight-bold d-inline-flex justify-center px-2 ma-0"
+                                 Style="@($"width: fit-content; min-width: 80px; background-color: rgba({rgbaColor}, 0.1); border: 1px solid rgba({rgbaColor}, 0.5); border-radius: 12px; font-size: 0.72rem; height: 20px;")">
+                            @context.Status
+                        </MudChip>
+                    </MudTd>
+
+                    <MudTd Style="text-align: center;">
+                        @if (context.Status == "Chưa kiểm kê")
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.DriveFileRenameOutline"
+                                           Color="Color.Tertiary"
+                                           Size="Size.Small"
+                                           Title="Thực hiện kiểm kê"
+                                           OnClick="@(() => PerformInventory(context))" />
+                        }
+                        
+                        @if (context.Status != "Chưa kiểm kê")
+                        {
+                        <MudIconButton Icon="@Icons.Material.Filled.Print"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       Title="In phiếu"
+                                       OnClick="@(() => PrintInventory(context))" />
+                        }
+                    </MudTd>
+                </RowTemplate>
+                
+                <PagerContent>
+                    <div class="custom-pager-wrapper">
+                        <div class="pager-left">
+                            <MudText Typo="Typo.body2">
+                                Tổng số: <b>@_filteredCount</b> bản ghi
+                            </MudText>
+                        </div>
+                        <div class="pager-right">
+                            <MudTablePager PageSizeOptions="new int[] { 15, 25, 50, 100 }" 
+                                        RowsPerPageString="Số dòng mỗi trang:"
+                                        InfoFormat="{first_item}-{last_item} / {all_items}" />
+                        </div>
+                    </div>
+                </PagerContent>
+            </MudTable>
+        </MudForm>
+    </MudContainer>
+</div>
+
+@code {
+    private MudTable<InventoryService.InventoryDto>? _table;
+    private int _filteredCount = 0;
+    private bool _loading = true;
+    private string? _statusFilter = null;
+    private int? _departmentFilter = null;
+    private List<KivaDepartment> _departments = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDepartments();
+    }
+
+    private async Task LoadDepartments()
+    {
+        try
+        {
+            _departments = await InventoryService.GetDepartmentAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Lỗi khi tải danh sách bộ phận: {ex.Message}");
+            Snackbar.Add("Không thể tải danh sách bộ phận", Severity.Error);
+        }
+    }
+
+    private async Task<TableData<InventoryService.InventoryDto>> LoadServerData(
+        TableState state,
+        CancellationToken cancellationToken)
+    {
+        _loading = true;
+
+        var pageIndex = state.Page + 1; // MudTable zero-based
+        var pageSize = state.PageSize;
+
+        var result = await InventoryService.GetInventoryPageAsync(
+            pageIndex,
+            pageSize,
+            _statusFilter,
+            _departmentFilter,
+            cancellationToken);
+
+        _loading = false;
+
+        if (!result.success || result.data == null)
+        {
+            Snackbar.Add(result.errors?.detail, Severity.Error);
+
+            return new TableData<InventoryService.InventoryDto>
+            {
+                Items = new List<InventoryService.InventoryDto>(),
+                TotalItems = 0
+            };
+        }
+
+        // Cập nhật tổng số bản ghi từ API
+        _filteredCount = result.data.TotalCount;
+
+        return new TableData<InventoryService.InventoryDto>
+        {
+            Items = result.data.ListInventory,
+            TotalItems = result.data.TotalCount
+        };
+    }
+
+    private async Task ApplyStatusFilter(string? status)
+    {
+        _statusFilter = status;
+        
+        // Reload lại bảng với filter mới
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task ApplyDepartmentFilter(int? departmentId)
+    {
+        _departmentFilter = departmentId;
+        
+        // Reload lại bảng với filter mới
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private Color GetStatusColor(string? status)
+    {
+        return status switch
+        {
+            "Khớp số liệu" => Color.Success,
+            "Chưa kiểm kê" => Color.Warning,
+            "Chênh lệch" => Color.Error,
+            _ => Color.Default
+        };
+    }
+
+    private async Task OpenCreateInventoryDialog()
+    {
+        var parameters = new DialogParameters
+        {
+            ["OnSaved"] = EventCallback.Factory.Create(this, ReloadTable)
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        await DialogService.ShowAsync<CreateInventoryDialog>(
+            "Tạo phiếu kiểm kê",
+            parameters,
+            options
+        );
+    }
+
+    private async Task ReloadTable()
+    {
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+    private async Task PerformInventory(InventoryService.InventoryDto inventory)
+    {
+        var parameters = new DialogParameters
+        {
+            ["Inventory"] = inventory,
+            ["OnSaveSuccess"] = EventCallback.Factory.Create(this, ReloadTable)
+        };
+
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Medium, 
+            FullWidth = true, 
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        await DialogService.ShowAsync<UpdateInventoryDialog>(
+            "Thực hiện kiểm kê",
+            parameters,
+            options
+        );
+    }
+
+    private void ViewInventoryDetail(InventoryService.InventoryDto inventory)
+    {
+        var options = new DialogOptions 
+        { 
+            MaxWidth = MaxWidth.Medium, 
+            FullWidth = true, 
+            CloseButton = true 
+        };
+
+        // TODO: Implement dialog
+        Snackbar.Add("Chức năng đang phát triển", Severity.Info);
+    }
+
+private async Task PrintInventory(InventoryService.InventoryDto inventory)
+{
+    var parameters = new DialogParameters
+    {
+        ["Inventory"] = inventory
+    };
+
+    var options = new DialogOptions 
+    { 
+        MaxWidth = MaxWidth.Large, 
+        FullWidth = true, 
+        CloseButton = true,
+        NoHeader = false
+    };
+
+    await DialogService.ShowAsync<PrintInventoryDialog>(
+        "In phiếu kiểm kê",
+        parameters,
+        options
+    );
+}
+}
+
+<style>
+    .asset-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between; 
+    }
+
+    .btn-add-asset {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+
+    .asset-page-root {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 74px);
+    }
+
+    .mud-container {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        padding-left: 6px !important;   
+        padding-right: 6px !important;
+        margin-top: 10px !important;
+        max-width: 100% !important;
+    }
+
+    .header-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .custom-table-header .mud-table-head {
+        background-color: #2a5298;
+    }
+    
+    .custom-table-header thead.mud-table-head {
+        border-left: 1px solid #b9b2b2;
+        border-right: 1px solid #b9b2b2;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.3) !important;
+        color: white !important;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:last-child {
+        border-right: none !important;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .rounded-form {
+        overflow: hidden;
+        border: 1px solid #b9b2b2;
+        border-radius: 0px;
+    }
+
+    .title-badge {
+        background-color: #ffffff;
+        padding: 6px 20px;
+        border-radius: 0 8px 0 8px;
+        border-left: 4px solid #169dca;
+        width: fit-content;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .status-header-filter,
+    .department-header-filter {
+        cursor: pointer;
+        transition: all 0.2s ease;
+        padding: 4px 8px;
+        border-radius: 4px;
+    }
+
+    .status-header-filter:hover,
+    .department-header-filter:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .custom-pager-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        min-height: 52px;
+    }
+
+    .pager-left {
+        color: #413e3e;
+    }
+
+    .pager-right .mud-table-pager {
+        justify-content: flex-end;
+        border-top: none !important;
+    }
+
+    .pager-right .mud-table-pager-caption {
+        font-size: 0.85rem;
+    }
+
+    .pager-right .mud-select {
+        margin-top: 0;
+        width: 85px !important;
+        min-width: 85px !important;
+    }
+</style>

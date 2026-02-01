@@ -1,0 +1,185 @@
+@page "/profile"
+@using AssetManagement_FrontEnd.Models
+@using AssetManagement_FrontEnd.Services.Account
+@inject IAccountService AccountService
+@inject ISnackbar Snackbar
+@inject NavigationManager navigationManager
+@inject IDialogService DialogService
+@inject AssetManagement_FrontEnd.Services.AuthService AuthService
+
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-10 mb-10">
+	@if (_loading)
+	{
+		<MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="rounded-pill" />
+	}
+	else if (_user != null)
+	{
+		<MudGrid Spacing="6">
+			@* --- CỘT TRÁI: TỔNG QUAN TÀI KHOẢN --- *@
+			<MudItem xs="12" md="4">
+				<MudPaper Elevation="0" Class="pa-8 rounded-xl border-2 border-solid mud-border-lines-default d-flex flex-column align-center shadow-sm">
+					<MudAvatar Color="Color.Primary" Variant="Variant.Filled" Style="height:110px; width:110px; font-size:2.5rem;" Class="mb-4 shadow-sm">
+						@_user.FullName?[0].ToString().ToUpper()
+					</MudAvatar>
+
+					<MudText Typo="Typo.h5" Class="fw-bold text-center">@_user.FullName</MudText>
+					<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">@@@_user.Username</MudText>
+
+					<div class="d-flex gap-2 mb-6">
+						<div class="d-flex gap-2 mb-6">
+							@if (_user.Status == 1)
+							{
+								<MudChip T="string" Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Variant="Variant.Text" Size="Size.Small">
+									Đang hoạt động
+								</MudChip>
+							}
+							else
+							{
+								<MudChip T="string" Icon="@Icons.Material.Filled.Block" Color="Color.Error" Variant="Variant.Text" Size="Size.Small">
+									Bị khóa
+								</MudChip>
+							}
+							<MudChip T="string" Icon="@Icons.Material.Filled.AdminPanelSettings" Color="Color.Info" Variant="Variant.Text" Size="Size.Small">
+								@_user.Role
+							</MudChip>
+						</div>
+					</div>
+
+					<MudDivider DividerType="DividerType.Middle" Class="w-100 mb-4" />
+
+					<div class="w-100 px-2">
+						<div class="d-flex justify-space-between mb-2">
+							<MudText Typo="Typo.body2" Class="mud-text-secondary">Ngày sinh</MudText>
+							<MudText Typo="Typo.body2" Class="fw-bold">@_user.DateOfBirth</MudText>
+						</div>
+						<div class="d-flex justify-space-between">
+							<MudText Typo="Typo.body2" Class="mud-text-secondary">Vai trò hệ thống</MudText>
+							<MudText Typo="Typo.body2" Class="fw-bold text-primary">@_user.Role</MudText>
+						</div>
+					</div>
+				</MudPaper>
+			</MudItem>
+
+			@* --- CỘT PHẢI: CHI TIẾT THÔNG TIN --- *@
+			<MudItem xs="12" md="8">
+				<MudPaper Elevation="0" Class="pa-8 rounded-xl border-2 border-solid mud-border-lines-default shadow-sm">
+					<div class="d-flex align-center justify-space-between mb-6">
+						<MudText Typo="Typo.h6" Class="fw-bold">Thông tin cá nhân</MudText>
+						<MudButton OnClick="@(() => goToUpdateUser(_user.UserID.ToString()))" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Edit" Color="Color.Primary" Class="text-transform-none">
+							Chỉnh sửa
+						</MudButton>
+					</div>
+
+					<MudGrid Spacing="4">
+						<MudItem xs="12" sm="6">
+							<div class="info-group">
+								<MudText Typo="Typo.caption" Color="Color.Secondary">HỌ VÀ TÊN</MudText>
+								<MudText Typo="Typo.body1" Class="fw-bold mt-1">@_user.FullName</MudText>
+							</div>
+						</MudItem>
+
+						<MudItem xs="12" sm="6">
+							<div class="info-group">
+								<MudText Typo="Typo.caption" Color="Color.Secondary">EMAIL CÔNG TY</MudText>
+								<MudText Typo="Typo.body1" Class="fw-bold mt-1">@_user.Email</MudText>
+							</div>
+						</MudItem>
+
+						<MudItem xs="12" sm="6">
+							<div class="info-group">
+								<MudText Typo="Typo.caption" Color="Color.Secondary">SỐ ĐIỆN THOẠI</MudText>
+								<MudText Typo="Typo.body1" Class="fw-bold mt-1">@_user.PhoneNumber</MudText>
+							</div>
+						</MudItem>
+
+						<MudItem xs="12" sm="6">
+							<div class="info-group">
+								<MudText Typo="Typo.caption" Color="Color.Secondary">TÊN ĐĂNG NHẬP</MudText>
+								<MudText Typo="Typo.body1" Class="fw-bold mt-1">@_user.Username</MudText>
+							</div>
+						</MudItem>
+
+						<MudItem xs="12">
+							<div class="info-group">
+								<MudText Typo="Typo.caption" Color="Color.Secondary">ĐỊA CHỈ LIÊN HỆ</MudText>
+								<MudText Typo="Typo.body1" Class="fw-bold mt-1">@_user.Address</MudText>
+							</div>
+						</MudItem>
+					</MudGrid>
+
+					<MudDivider Class="my-8" />
+
+					<MudText Typo="Typo.h6" Class="fw-bold mb-4">Cài đặt tài khoản</MudText>
+					<MudGrid>
+						<MudItem xs="12">
+							<MudButton OnClick="HandleChangePassword" Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.LockReset" Class="rounded-lg mr-2">
+								Thay đổi mật khẩu
+							</MudButton>
+							<MudButton OnClick="HandleLogout" Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Logout" Class="rounded-lg">
+								Đăng xuất
+							</MudButton>
+						</MudItem>
+					</MudGrid>
+				</MudPaper>
+			</MudItem>
+		</MudGrid>
+	}
+</MudContainer>
+
+
+
+@code {
+	private User _user = new();
+	private bool _loading = true;
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			_loading = true;
+			_user = await AccountService.GetPersonalProfileAsync();
+		}
+		catch (Exception ex)
+		{
+			Snackbar.Add(ex.Message, Severity.Error);
+		}
+		finally
+		{
+			_loading = false;
+		}
+	}
+	private void goToUpdateUser(string id)
+	{
+		navigationManager.NavigateTo($"/managerAccount/updateUser/{id}");
+	}
+
+	private async Task HandleChangePassword()
+	{
+		var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+		var dialog = await DialogService.ShowAsync<ChangePasswordDialog>("Thay đổi mật khẩu", options);
+		var result = await dialog.Result;
+
+		if (result != null && !result.Canceled)
+		{
+			var model = (ChangePasswordRequest)result.Data;
+			var isSuccess = await AccountService.ChangePasswordAsync(model);
+			if (isSuccess)
+			{
+				Snackbar.Add("Đổi mật khẩu thành công!", Severity.Success);
+				await AuthService.Logout();
+				navigationManager.NavigateTo("/login");
+			}
+			else
+			{
+				Snackbar.Add("Cập nhật thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.", Severity.Error);
+			}
+		}
+	}
+	private async Task HandleLogout()
+	{
+		await AuthService.Logout();
+		Snackbar.Add("Đã đăng xuất thành công", Severity.Info);
+		navigationManager.NavigateTo("/login");
+	}
+}

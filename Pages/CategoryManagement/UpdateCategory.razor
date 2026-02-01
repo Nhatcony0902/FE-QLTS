@@ -1,0 +1,57 @@
+@inject ISnackbar Snackbar
+
+<MudDialog>
+	<TitleContent>
+		<div class="d-flex justify-content-between align-items-center w-100">
+			<MudText Typo="Typo.h6" Class="fw-bold text-uppercase">Cập nhật loại tài sản</MudText>
+			<MudIconButton Icon="@Icons.Material.Filled.Close" OnClick="Cancel" Size="Size.Small" />
+		</div>
+	</TitleContent>
+
+	<DialogContent>
+		<div class="py-2">
+			<MudText Typo="Typo.body2" Class="mb-4 text-muted">Chỉnh sửa thông tin ID: @SelectedCategory.CategoryID</MudText>
+			<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">TÊN LOẠI *</MudText>
+			<MudTextField @bind-Value="SelectedCategory.CategoryName"
+						  Required="true"
+						  RequiredError="Tên loại tài sản không được để trống!"
+						  Variant="Variant.Outlined"
+						  Margin="Margin.Dense"
+						  Class="mb-4" />
+
+			<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">MÔ TẢ CHI TIẾT</MudText>
+			<MudTextField @bind-Value="SelectedCategory.Description"
+						  Variant="Variant.Outlined"
+						  Lines="5"
+						  />
+			<MudText Typo="Typo.caption" Class="fw-bold mb-1 d-block">TRẠNG THÁI *</MudText>
+			<MudSelect @bind-Value="SelectedCategory.Status" AnchorOrigin="Origin.BottomCenter" Variant="Variant.Outlined" Margin="Margin.Dense">
+				<MudSelectItem Value="@("1")">Đang sử dụng</MudSelectItem>
+				<MudSelectItem Value="@("2")">Ngừng sử dụng</MudSelectItem>
+				<MudSelectItem Value="@("0")">Không xác định </MudSelectItem>
+			</MudSelect>
+		</div>
+	</DialogContent>
+	<DialogActions>
+		<div class="d-flex justify-content-end gap-3 w-100 px-4 pb-4">
+			<button @onclick="Cancel" class="btn btn-outline-secondary rounded-pill px-5 py-2 fw-bold">THOÁT</button>
+			<button disabled="@(!IsValid)" Immediate="true" @onclick="Submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow">CẬP NHẬT</button>
+		</div>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+	[Parameter] public Category SelectedCategory { get; set; }
+
+	private bool IsValid => !string.IsNullOrWhiteSpace(SelectedCategory.CategoryName);
+
+	private void Submit()
+	{
+		if (IsValid)
+		{
+			MudDialog.Close(DialogResult.Ok(SelectedCategory));
+		}
+	}
+	private void Cancel() => MudDialog.Cancel();
+}

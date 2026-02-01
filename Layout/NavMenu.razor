@@ -1,0 +1,400 @@
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Components.Authorization
+
+
+
+<div class="@(IsOpen ? "d-flex align-center justify-space-between px-2 py-2" : "d-flex justify-center py-2")" >
+
+    
+    @if (IsOpen)
+    {
+        <div class="d-flex align-center">
+            <MudImage Src="logo.png" Alt="ICSP Logo" Width="40" Height="40" ObjectFit="ObjectFit.Contain" />
+            <MudText Typo="Typo.h6" Class="ml-2" Style="font-family: 'Roboto', serif; font-size: 1rem; white-space: nowrap; color: #ffffff !important;">
+                ICSP Việt Nam
+            </MudText>
+        </div>
+    }
+</div>
+
+
+<div class="nav-content @(IsOpen ? "is-open" : "is-collapsed")">
+        <MudNavMenu Color="Color.Inherit" Margin="Margin.Dense" Class="custom-nav-menu">
+            @if (IsOpen)
+            {
+                <div class="section-label">CHUNG</div>
+            }
+            <AuthorizeView Roles="Admin">
+                <Authorized>
+            <!-- Main Items -->
+            <div class="nav-section">
+                <MudNavLink Href="/managerReport" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Dashboard" Class="nav-item">
+                    <span class="nav-text">Dashboard</span>
+                </MudNavLink>
+            </div>
+            </Authorized>
+        </AuthorizeView>
+
+		<div class="nav-section">
+			<MudNavLink Href="/profile" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.SupervisedUserCircle" Class="nav-item">
+				<span class="nav-text">Thông tin cá nhân</span>
+			</MudNavLink>
+		</div>
+
+        <div class="nav-section">
+            @if (IsOpen)
+            {
+                <div class="section-label">QUẢN LÝ BỘ PHẬN</div>
+            }
+
+            <MudNavLink Href="department-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Apartment" Class="nav-nested-item">
+                <span class="nav-text">Danh mục bộ phận</span>
+            </MudNavLink>
+            
+        </div>
+
+        <!-- Asset Management Section -->
+        <div class="nav-section">
+            @if (IsOpen)
+            {
+                <div class="section-label">QUẢN LÝ TÀI SẢN</div>
+            }
+
+            <MudNavLink Href="asset-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.AccountBalance" Class="nav-nested-item">
+                <span class="nav-text">Danh mục tài sản</span>
+            </MudNavLink>
+
+            <AuthorizeView Roles="Admin">
+                <Authorized>
+                @* <MudNavLink Href="/managerCategory" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category" Class="nav-nested-item">
+                    <span class="nav-text">Danh mục loại tài sản</span>
+                </MudNavLink> *@
+
+                <MudNavLink Href="/kivaCategory" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category" Class="nav-nested-item">
+                    <span class="nav-text">Danh mục loại tài sản</span>
+                </MudNavLink>
+
+            
+                <MudNavLink Href="kiva-handover-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PersonAddAlt" Class="nav-nested-item">
+                    <span class="nav-text">Bàn giao tài sản</span>
+                </MudNavLink>
+
+                <MudNavLink Href="kiva-recovery-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Restore" Class="nav-nested-item">
+                    <span class="nav-text">Thu hồi tài sản</span>
+                </MudNavLink>
+
+                <MudNavLink Href="kiva-transfer-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.SwapHoriz" Class="nav-nested-item">
+                    <span class="nav-text">Điều chuyển tài sản</span>
+                </MudNavLink>
+
+                <MudNavLink Href="inventory-list" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.FactCheck" Class="nav-nested-item">
+                    <span class="nav-text">Kiểm kê tài sản</span>
+                </MudNavLink>
+                </Authorized>
+            </AuthorizeView>
+
+        </div>
+        <AuthorizeView Roles="Admin">
+                <Authorized>
+        <div class="nav-section">
+            @if (IsOpen)
+            {
+                <div class="section-label">LỊCH SỬ HỆ THỐNG</div>
+
+                <MudNavLink Href="kiva-asset-history" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Timeline" Class="nav-nested-item">
+                    <span class="nav-text">Lịch sử</span>
+                </MudNavLink>
+            }
+            
+        </div>
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Policy="GrantPermissionOnly">
+            <Authorized>
+                <div class="nav-section">
+                    @if (IsOpen)
+                    {
+                        <div class="section-label">QUẢN LÝ PHÂN QUYỀN</div>
+
+                        <MudNavLink Href="admin-list"
+                                    Match="NavLinkMatch.Prefix"
+                                    Icon="@Icons.Material.Filled.AdminPanelSettings"
+                                    Class="nav-nested-item">
+                            <span class="nav-text">Phân quyền</span>
+                        </MudNavLink>
+
+                        <MudNavLink Href="/managerAccount" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ManageAccounts" Class="nav-nested-item">
+                            <span class="nav-text">Quản lý tài khoản</span>
+                        </MudNavLink>
+                    }
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </MudNavMenu>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnDrawerCommand { get; set; }
+    [Parameter] public bool IsOpen { get; set; }
+
+}
+
+<style>
+
+    .nav-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .nav-header.collapsed {
+        justify-content: center;
+        padding: 16px 8px;
+    }
+
+    .logo-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .logo-wrapper, .logo-wrapper-mini {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+
+    .brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .brand-name {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #ffffff !important;
+        letter-spacing: 0.5px;
+        line-height: 1;
+    }
+
+    .brand-subtitle {
+        font-size: 0.7rem;
+        font-weight: 400;
+        color: rgba(255, 255, 255, 0.7) !important;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        line-height: 1;
+    }
+
+    .toggle-button {
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        border-radius: 8px !important;
+        transition: all 0.3s ease;
+    }
+
+    .toggle-button:hover {
+        background: rgba(255, 255, 255, 0.15) !important;
+        transform: scale(1.05);
+    }
+
+    /* ============================================
+       NAVIGATION CONTENT
+       ============================================ */
+    .nav-content {
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 8px 0;
+    }
+
+    .nav-content::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .nav-content::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .nav-content::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+    }
+
+    .custom-nav-menu {
+        padding: 0 8px;
+    }
+
+    /* ============================================
+       SECTION STYLES
+       ============================================ */
+    .nav-section {
+        margin-bottom: 0px;
+    }
+
+    .section-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.5);
+        letter-spacing: 1.2px;
+        padding: 12px 16px 8px 16px;
+        text-transform: uppercase;
+    }
+
+    /* ============================================
+       NAV ITEMS - COMMON STYLES
+       ============================================ */
+    :deep .mud-nav-link {
+        color: rgba(255, 255, 255, 0.85) !important;
+        border-radius: 10px;
+        margin: 4px 0;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    :deep .mud-nav-link::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 3px;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        transform: scaleY(0);
+        transition: transform 0.3s ease;
+    }
+
+    :deep .mud-nav-link:hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: #ffffff !important;
+        transform: translateX(4px);
+    }
+
+    :deep .mud-nav-link:hover::before {
+        transform: scaleY(1);
+    }
+
+    :deep .mud-nav-link .mud-nav-link-icon {
+        color: rgba(255, 255, 255, 0.75) !important;
+        transition: all 0.3s ease;
+    }
+
+    :deep .mud-nav-link:hover .mud-nav-link-icon {
+        color: #ffffff !important;
+        transform: scale(1.1);
+    }
+
+    /* ============================================
+       ACTIVE STATE
+       ============================================ */
+    :deep .mud-nav-link.active {
+        background: linear-gradient(90deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.08) 100%) !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        box-shadow: inset 0 0 0 1px rgba(102, 126, 234, 0.3);
+    }
+
+    :deep .mud-nav-link.active::before {
+        transform: scaleY(1);
+    }
+
+    :deep .mud-nav-link.active .mud-nav-link-icon {
+        color: #8b9eff !important;
+    }
+
+    :deep .mud-nav-link.active .mud-nav-link-text {
+        font-weight: 600;
+    }
+
+    /* ============================================
+       NAV GROUPS
+       ============================================ */
+    :deep .mud-nav-group > .mud-nav-link {
+        font-weight: 500;
+    }
+
+    :deep .mud-nav-group.mud-nav-group-open > .mud-nav-link {
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: #ffffff !important;
+    }
+
+    :deep .mud-nav-group.mud-nav-group-open > .mud-nav-link .mud-icon-root {
+        color: #8b9eff !important;
+    }
+
+    :deep .mud-nav-group:has(.mud-nav-link.active) > .mud-nav-link {
+        color: #ffffff !important;
+    }
+
+    :deep .mud-nav-group:has(.mud-nav-link.active) > .mud-nav-link .mud-icon-root {
+        color: #8b9eff !important;
+    }
+
+    /* Sub Items */
+/* ============================================
+       SUB ITEMS - OPEN STATE
+       ============================================ */
+    .is-open :deep .nav-subitem {
+        padding-left: 48px !important;
+        font-size: 0.9rem;
+    }
+
+    .is-open :deep .nav-nested-item {
+        padding-left: 68px !important;
+        font-size: 0.85rem;
+    }
+
+
+    /* ============================================
+       EXPAND ICON ROTATION
+       ============================================ */
+    :deep .mud-nav-group-expand-icon {
+        transition: transform 0.3s ease !important;
+    }
+
+    :deep .mud-nav-group.mud-nav-group-open .mud-nav-group-expand-icon {
+        transform: rotate(180deg) !important;
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    .nav-footer {
+        padding: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        text-align: center;
+    }
+
+    .footer-text {
+        color: rgba(255, 255, 255, 0.4) !important;
+        font-size: 0.7rem;
+    }
+
+    /* ============================================
+       RESPONSIVE ADJUSTMENTS
+       ============================================ */
+    @@media (max-height: 700px) {
+        .nav-section {
+            margin-bottom: 16px;
+        }
+        
+        .section-label {
+            padding: 8px 16px 4px 16px;
+        }
+    }
+
+</style>
+

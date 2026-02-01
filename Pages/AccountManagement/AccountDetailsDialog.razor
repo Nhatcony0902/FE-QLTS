@@ -1,0 +1,86 @@
+<MudDialog>
+	<TitleContent>
+		<MudText Typo="Typo.h6">
+			<MudIcon Icon="@Icons.Material.Filled.AccountCircle" Class="mr-3 mb-n1" />
+			Chi tiết tài khoản
+		</MudText>
+	</TitleContent>
+	<DialogContent>
+		<MudContainer Style="max-height: 500px; overflow-y: scroll">
+			<MudGrid>
+				<MudItem xs="12" Class="d-flex justify-center mb-4">
+					<MudAvatar Color="Color.Primary" Style="height:80px; width:80px; font-size:2rem;">
+						@User.FullName?[0].ToString().ToUpper()
+					</MudAvatar>
+				</MudItem>
+
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">HỌ VÀ TÊN</MudText>
+					<MudText Typo="Typo.body1" Class="fw-bold">@User.FullName</MudText>
+				</MudItem>
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">TÊN ĐĂNG NHẬP</MudText>
+					<MudText Typo="Typo.body1" Class="fw-bold">@User.Username</MudText>
+				</MudItem>
+
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">EMAIL</MudText>
+					<MudText Typo="Typo.body1">@User.Email</MudText>
+				</MudItem>
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">SỐ ĐIỆN THOẠI</MudText>
+					<MudText Typo="Typo.body1">@User.PhoneNumber</MudText>
+				</MudItem>
+
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">NGÀY SINH</MudText>
+					<MudText Typo="Typo.body1">@User.DateOfBirth?.ToString("dd/MM/yyyy")</MudText>
+				</MudItem>
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">PHÒNG BAN</MudText>
+					<MudText Typo="Typo.body1">@DepartmentName</MudText>
+				</MudItem>
+
+				<MudItem xs="12">
+					<MudText Typo="Typo.caption" Color="Color.Secondary">ĐỊA CHỈ</MudText>
+					<MudText Typo="Typo.body1">@User.Address</MudText>
+				</MudItem>
+
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-1">TRẠNG THÁI TÀI KHOẢN</MudText>
+					<MudChip T="string"
+							 Color="@(User.Status == 1 ? Color.Success : Color.Error)"
+							 Size="Size.Small"
+							 Variant="Variant.Text"
+							 Icon="@(User.Status == 1 ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.DoNotDisturbOn)"
+							 Class="ml-0">
+						@(User.Status == 1 ? "Đang hoạt động" : "Đã khóa")
+					</MudChip>
+				</MudItem>
+
+				<MudItem xs="6">
+					<MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block mb-1">VAI TRÒ HỆ THỐNG</MudText>
+					<MudChip T="string"
+							 Color="Color.Info"
+							 Size="Size.Small"
+							 Variant="Variant.Text"
+							 Icon="@Icons.Material.Filled.AdminPanelSettings"
+							 Class="ml-0">
+						@User.Role
+					</MudChip>
+				</MudItem>
+			</MudGrid>
+		</MudContainer>
+	</DialogContent>
+	<DialogActions>
+		<MudButton OnClick="Close" Variant="Variant.Filled" Color="Color.Primary">Đóng</MudButton>
+	</DialogActions>
+</MudDialog>
+
+@code {
+	[CascadingParameter] IMudDialogInstance MudDialog { get; set; }
+	[Parameter] public User User { get; set; }
+	[Parameter] public string DepartmentName { get; set; }
+
+	private void Close() => MudDialog.Close();
+}

@@ -1,0 +1,828 @@
+@page "/department-list"
+@inject IDialogService DialogService
+@inject DepartmentService DepartmentService
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthProvider
+
+
+<div class="asset-page-root">
+    <div class="asset-title-bar mt-0 px-3">
+        <div class="title-badge d-flex align-center">
+            <MudIcon Icon="@Icons.Material.Filled.AccountTree" Size="Size.Medium" Style="color: #169dca;" Class="mr-2" />
+            <MudText Class="header-title" Style="white-space: nowrap; font-size: 1.1rem; color: #169dca;">
+                Danh sách bộ phận
+            </MudText>
+        </div>
+        <div class="d-flex align-center gap-2">
+            <AuthorizeView Roles="Admin">
+                <Authorized>
+                    <MudButton Variant="Variant.Filled" 
+                            Color="Color.Tertiary" 
+                            StartIcon="@Icons.Material.Filled.Add" 
+                            Size="Size.Medium"
+                            Class="btn-add-asset" 
+                            OnClick="OpenAddDialog">
+                        Thêm bộ phận
+                    </MudButton>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+
+    </div>
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-0 pb-4" Gutters="false">
+        
+        <div class="top-tabs-wrapper">
+
+                    <div class="selection-paper-wrapper @(_selectedItems.Count >= 2 ? "expanded" : "")">
+                        <div class="selection-bar ps-3 pe-3 d-flex align-center gap-3">
+                            <div class="d-flex align-center">
+                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Class="mr-2" Size="Size.Small" />
+                                <MudText Typo="Typo.body2" Style="color: #413e3e; font-weight: 600;">
+                                    Đã chọn: <span style="color: #18c38d; font-size: 1rem;">@_selectedItems.Count</span> bộ phận
+                                </MudText>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <MudButton Variant="Variant.Outlined" 
+                                            Color="Color.Default" 
+                                            Size="Size.Small"
+                                            StartIcon="@Icons.Material.Filled.Clear"
+                                            Class="btn-check"
+                                            OnClick="ClearSelection">
+                                    Bỏ chọn
+                                </MudButton>
+                                <MudButton Variant="Variant.Filled" 
+                                            Color="Color.Error" 
+                                            Size="Size.Small"
+                                            StartIcon="@Icons.Material.Filled.Delete"
+                                            Class="btn-check"
+                                            OnClick="DeleteSelectedDepartments">
+                                    Xóa
+                                </MudButton>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* --- BẢNG DỮ LIỆU --- *@
+                    <MudForm Class="rounded-form-bottom">
+                        <MudTable @ref="_table"
+                                  ServerData="LoadServerData"
+                                  MultiSelection="@IsAdmin" 
+                                  @bind-SelectedItems="_selectedItems"
+                                  SelectOnRowClick="false"
+                                  FixedHeader="true"
+                                  Hover="true" 
+                                  Bordered="true" 
+                                  Dense="true" 
+                                  Striped="true"
+                                  T="KivaDepartment"
+                                  Elevation="0" 
+                                  Height="@(_hideToolbar ? "550px" : "426px")" 
+                                  Class="@($"custom-table-header {(IsAdmin ? "table-admin" : "table-user")}")">
+                            <HeaderContent>
+                                <MudTh Style="text-align: center;">Tên bộ phận</MudTh>
+                                <MudTh Style="text-align: center;">Mô tả</MudTh>
+                                <MudTh Style="text-align: center;">Trạng thái</MudTh>
+                                @if (IsAdmin)
+                                {
+                                    <MudTh Style="text-align:center;">Thao tác</MudTh>
+                                }
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd DataLabel="Tên bộ phận">@context.departmentName</MudTd>
+                                <MudTd DataLabel="Mô tả">@context.description</MudTd>
+                                <MudTd DataLabel="Trạng thái" Style="text-align: center;">
+                                    @{
+                                        var statusText = context.departmentStatus == 1 ? "Hoạt động" : "Ngừng hoạt động";
+                                        var statusColor = context.departmentStatus == 1 ? Color.Success : Color.Error;
+                                        string rgbaColor = context.departmentStatus == 1 ? "76, 175, 80" : "244, 67, 54";
+                                    }
+                                    <MudChip T="string" 
+                                            Color="@statusColor"
+                                            Size="Size.Small"
+                                            Variant="Variant.Outlined"
+                                            Class="font-weight-bold d-inline-flex justify-center px-2 ma-0"
+                                            Style="@($"width: fit-content; min-width: 50px; background-color: rgba({rgbaColor}, 0.1); border: 1px solid rgba({rgbaColor}, 0.5); border-radius: 12px; font-size: 0.72rem; height: 20px;")">
+                                        @statusText
+                                    </MudChip>
+                                </MudTd>
+                                @if (IsAdmin)
+                                {
+                                    <MudTd Style="text-align:center;">
+                                        <div class="d-flex justify-center gap-1">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                                        Color="Color.Info"
+                                                        Size="Size.Small"
+                                                        OnClick="@(() => OpenUpdateDialog(context))" />
+
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                        Color="Color.Error"
+                                                        Size="Size.Small"
+                                                        OnClick="@(() => DeleteSingleDepartment(context.id))" />
+                                        </div>
+                                    </MudTd>
+                                }
+                            </RowTemplate>
+                            <LoadingContent>
+                                <MudText Typo="Typo.body1" Align="Align.Center" Class="py-8">
+                                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                                    Đang tải dữ liệu...
+                                </MudText>
+                            </LoadingContent>
+                            <NoRecordsContent>
+                                <MudText Typo="Typo.body2" Align="Align.Center" Class="py-6">
+                                    Không tìm thấy bộ phận phù hợp
+                                </MudText>
+                            </NoRecordsContent>
+                            <PagerContent>
+                                <div class="custom-pager-wrapper">
+                                    <div class="pager-left">
+                                        <MudText Typo="Typo.body2">
+                                            Tổng số: <b>@_totalItems</b> bản ghi
+                                        </MudText>
+                                    </div>
+                                    <div class="pager-right">
+                                        <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" 
+                                                      RowsPerPageString="Số dòng mỗi trang:" />
+                                    </div>
+                                </div>
+                            </PagerContent>
+                        </MudTable>
+                    </MudForm>
+        </div>
+
+    </MudContainer>
+</div>
+
+@code {
+    private bool IsAdmin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        IsAdmin = authState.User.IsInRole("Admin");
+    }
+    private MudTable<KivaDepartment> _table;
+    private bool _hideToolbar = false;
+    private bool _showFilter = false;
+    private string _searchText = "";
+    private int _activeTabIndex = 0;
+    
+    private HashSet<KivaDepartment> _selectedItems = new();
+    private int _totalItems;
+    private async Task<TableData<KivaDepartment>> LoadServerData(
+        TableState state,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var pageIndex = state.Page + 1;   
+            var pageSize = state.PageSize;
+
+            var result = await DepartmentService.GetDepartmentAsync(
+                pageIndex,
+                pageSize,
+                cancellationToken
+            );
+
+            return new TableData<KivaDepartment>
+            {
+                Items = result.Items ?? new List<KivaDepartment>(),
+                TotalItems = result.TotalCount
+            };
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi tải dữ liệu: {ex.Message}", Severity.Error);
+
+            return new TableData<KivaDepartment>
+            {
+                Items = new List<KivaDepartment>(),
+                TotalItems = 0
+            };
+        }
+    }
+
+    private string GetStatusText(int status)
+    {
+        return status == 1 ? "Hoạt động" : "Ngừng hoạt động";
+    }
+
+    private Color GetStatusColor(int status)
+    {
+        return status == 1 ? Color.Success : Color.Error;
+    }
+    private async Task OnSearch(string text)
+    {
+        _searchText = text;
+        await Task.CompletedTask;
+    }
+
+    private void ClearSelection()
+    {
+        _selectedItems.Clear();
+    }
+
+    private async Task DeleteSelectedDepartments()
+    {
+        if (_selectedItems.Count == 0)
+            return;
+
+        bool? confirm = await DialogService.ShowMessageBox(
+            "Xác nhận xóa",
+            $"Bạn có chắc chắn muốn xóa {_selectedItems.Count} bộ phận đã chọn?",
+            yesText: "Xóa",
+            cancelText: "Hủy");
+
+        if (confirm != true)
+            return;
+
+        int successCount = 0;
+        int failCount = 0;
+
+        foreach (var dep in _selectedItems.ToList())
+        {
+            try
+            {
+                await DepartmentService.DeleteDepartmentAsync(dep.id);
+                successCount++;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Snackbar.Add(ex.Message, Severity.Error);
+                break; // không có quyền thì dừng
+            }
+            catch
+            {
+                failCount++;
+            }
+        }
+
+
+        _selectedItems.Clear();
+
+        await _table.ReloadServerData();
+
+        if (failCount == 0)
+        {
+            Snackbar.Add($"Đã xóa {successCount} bộ phận", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(
+                $"Xóa thành công {successCount}, thất bại {failCount} bộ phận",
+                Severity.Warning
+            );
+        }
+    }
+
+
+    private async Task DeleteSingleDepartment(int id)
+    {
+        bool? result = await DialogService.ShowMessageBox(
+            "Xác nhận xóa",
+            "Bạn có chắc chắn muốn xóa bộ phận này?",
+            yesText: "Xóa",
+            cancelText: "Hủy");
+
+        if (result != true)
+            return;
+
+        try
+        {
+            var success = await DepartmentService.DeleteDepartmentAsync(id);
+
+            Snackbar.Add("Đã xóa bộ phận thành công", Severity.Success);
+            await _table.ReloadServerData();
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Lỗi khi xóa: {ex.Message}", Severity.Error);
+        }
+
+    }
+
+
+
+    private async Task OpenAddDialog()
+    {
+        var parameters = new DialogParameters
+        {
+            { "OnDepartmentAdded", EventCallback.Factory.Create(this, ReloadTableFromDialog) }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true
+        };
+
+        await DialogService.ShowAsync<AddDepDialog>(
+            "Thêm bộ phận",
+            parameters,
+            options);
+    }
+    private async Task ReloadTableFromDialog()
+    {
+        if (_table != null)
+        {
+            await _table.ReloadServerData();
+        }
+    }
+
+
+
+    private async Task OpenUpdateDialog(KivaDepartment department)
+    {
+        var parameters = new DialogParameters<UpdateDepDialog>
+        {
+            { "Department", department }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        var dialog = await DialogService.ShowAsync<UpdateDepDialog>(
+            "Cập nhật bộ phận",
+            parameters,
+            options);
+
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is bool success && success)
+        {
+            await _table.ReloadServerData(); // 🔥 DÒNG QUYẾT ĐỊNH
+        }
+    }
+
+    private void ToggleFilter() => _showFilter = !_showFilter;
+    private void ToggleToolbar() => _hideToolbar = !_hideToolbar;
+}
+
+
+<style>
+    /* CSS CHO NÚT TOGGLE TOOLBAR */
+    .toggle-toolbar-btn {
+        transition: transform 0.3s ease, background-color 0.3s ease;
+        border-radius: 10px;
+    }
+
+    .toggle-toolbar-btn:hover {
+        transform: scale(1.1);
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    /* CSS CHO HIỆU ỨNG TRƯỢT TOOLBAR */
+    .toolbar-container {
+        max-height: 500px;
+        overflow: hidden;
+        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.3s ease,
+                    margin-bottom 0.3s ease;
+        opacity: 1;
+        margin-bottom: 0;
+    }
+
+    .toolbar-container.hidden {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+    }
+
+    /* Hiệu ứng chuyển đổi mượt mà cho bảng */
+    .table-transition {
+        transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Hiệu ứng zoom cho icon tìm kiếm */
+    .header-search-input .mud-input-adornment-start svg {
+        animation: zoom-animation 1.5s ease-in-out infinite;
+    }
+
+    .header-search-input input::placeholder {
+        font-style: italic !important;
+        opacity: 0.7;
+    }
+
+    .header-search-input input::-ms-input-placeholder {
+        font-style: italic !important;
+    }
+
+    .header-search-input .mud-input-adornment-clear button {
+        color: #757575 !important;
+        padding: 4px;
+    }
+
+    .header-search-input .mud-input-adornment-clear button:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    @@keyframes zoom-animation {
+        0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+        50% { transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(117, 117, 117, 0.8)); }
+        100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(117, 117, 117, 0)); }
+    }
+
+    .action-btn-hover {
+        transition: transform 0.3s ease, filter 0.3s ease;
+    }
+
+    .action-btn-hover:hover {
+        transform: scale(1.25);
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.8));
+    }
+
+    .custom-header-wrapper {
+        display: flex;
+        background-color: #ffffff;
+        align-items: center;
+        height: 62px;
+        width: 100%;
+        color: white;
+        border: 1px solid #b9b2b2;
+        border-bottom: none;
+        border-radius: 4px 4px 0px 0px;
+    }
+        
+    .header-search-input .mud-input-adornment-start {
+        color: #757575 !important;
+        margin-left: 4px;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .header-search-input .mud-input-slot {
+        font-size: 0.85rem;
+        padding-left: 8px !important;
+    }
+
+    .header-title {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .mud-container {
+        padding-left: 6px !important;   
+        padding-right: 6px !important;
+        margin-top: 10px !important;
+        max-width: 100% !important;    
+    }
+
+    .header-search-input.mud-input-control {
+        border-radius: 4px !important;
+        height: 38px;
+        border: 1.5px solid #d2cccc !important; 
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+    }
+
+    .header-search-input .mud-input-outlined-border {
+        border: none !important;
+    }
+
+    .toolbar-actions {
+        margin-right: 10px;
+    }
+
+    .custom-table-header .mud-table-head {
+        background-color: #2a5298;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+    }
+    
+    .custom-table-header thead.mud-table-head {
+        border-left: none !important;
+        border-right: none !important;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell {
+
+        color: white !important;
+        background-color: #2a5298 !important;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:last-child,
+    .custom-table-header .mud-table-body .mud-table-cell:last-child {
+        border-right: none !important;
+    }
+
+    .btn-modern {
+        border-radius: 12px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 5px 15px !important;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+        letter-spacing: 0.5px !important;
+    }
+
+    .asset-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between; 
+    }
+
+    .btn-add-asset {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+
+    .btn-check {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+
+    .asset-page-root {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 74px);
+    }
+
+    .mud-container {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:first-child,
+    .custom-table-header .mud-table-body .mud-table-cell:first-child {
+        border-right: 2px solid rgba(255, 255, 255, 0.3) !important;
+        width: 50px;
+        text-align: center;
+    }
+
+    .custom-table-header thead th.mud-table-cell:first-child .mud-checkbox {
+        display: none !important;
+    }
+
+    .custom-table-header .mud-table-cell:first-child {
+        width: 48px;
+        padding-left: 13px !important;
+        padding-right: 8px !important;
+        text-align: center;
+    }
+    
+    .custom-table-header .mud-table-body .mud-table-cell:first-child {
+        border-right: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .custom-pager-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        min-height: 52px;
+    }
+
+    .pager-left {
+        color: #413e3e;
+    }
+
+    .pager-right .mud-table-pager {
+        justify-content: flex-end;
+        border-top: none !important;
+    }
+
+    .pager-right .mud-table-pager-caption {
+        font-size: 0.85rem;
+    }
+
+    .pager-right .mud-select {
+        margin-top: 0;
+        width: 85px !important;
+        min-width: 85px !important;
+    }
+
+    .pager-right .mud-input-slot {
+        padding-right: 24px !important;
+        text-overflow: clip !important;
+    }
+    
+
+    .custom-table-header .mud-table-container .mud-table-body .mud-table-row:last-child .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-cell {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+    }
+
+    .toggle-toolbar-btn {
+        width: 36px;
+        height: 36px;
+        padding: 6px;
+    }
+
+    /* Container chứa Tabs phía trên */
+    .top-tabs-wrapper {
+        background-color: #f8f9fa;
+        border: 1px solid #b9b2b2;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        overflow: hidden;
+        margin-bottom: 1px;
+    }
+
+    /* Định dạng Header của Tabs */
+    .custom-top-tabs-header {
+        background-color: #f8f9fa !important;
+        min-height: 48px;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    /* Tùy chỉnh các nút Tab */
+    .custom-top-tabs-header .mud-tab {
+        text-transform: none !important;
+        font-weight: 600;
+        min-width: 160px;
+        color: #616161;
+        border-right: 1px solid #e0e0e0;
+    }
+
+    /* Tab đang được chọn */
+    .custom-top-tabs-header .mud-tab.mud-tab-active {
+        color: #2a5298 !important;
+        background-color: #ffffff !important;
+        border-top: 3px solid #2a5298;
+    }
+
+    /* Chỉnh lại Toolbar để khớp với Tabs */
+    .custom-header-wrapper {
+        border-top: none !important;
+        border-radius: 0px !important;
+    }
+
+    .title-badge {
+        background-color: #ffffff;
+        padding: 6px 20px;
+        border-radius: 0 8px 0 8px;
+        border-left: 4px solid #169dca;
+        width: fit-content;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    /* Fix cho Selection Bar */
+    .selection-bar {
+        background-color: #ffffff;
+        height: 62px;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        z-index: 50;
+        position: relative;
+    }
+
+    .selection-bar .btn-check {
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
+    .selection-bar .mud-button-root {
+        pointer-events: auto !important;
+    }
+
+    .custom-header-wrapper {
+        position: relative;
+        z-index: 45;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-row {
+        cursor: pointer;
+    }
+
+    .custom-table-header .mud-table-body .mud-table-row:hover {
+        background-color: rgba(42, 82, 152, 0.08) !important;
+    }
+
+/* Container chứa thanh lựa chọn */
+    .selection-paper-wrapper {
+        max-height: 0;
+        opacity: 0;
+        overflow: hidden;
+        background-color: #ffffff;
+        @* border-left: 1px solid #b9b2b2;
+        border-right: 1px solid #b9b2b2; *@
+        /* Hiệu ứng trượt mượt mà */
+        transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                    opacity 0.2s ease;
+    }
+
+    /* Khi có từ 2 mục trở lên, thêm class expanded */
+    .selection-paper-wrapper.expanded {
+        max-height: 56px; /* Chiều cao khi mở ra */
+        opacity: 1;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .selection-bar {
+        height: 56px;
+        background-color: #ffffff; /* Màu nền xanh nhạt nhẹ để phân biệt vùng đang chọn */
+    }
+
+    .btn-selection {
+        text-transform: none !important;
+        font-size: 0.8rem !important;
+        border-radius: 6px !important;
+    }
+
+    /* Điều chỉnh lại bo góc của bảng phía dưới */
+    .rounded-form-bottom {
+        border: 1px solid #b9b2b2;
+        border-top: none;
+        border-radius: 0px 0px 0px 0px;
+        overflow: hidden;
+    }
+
+    /* Đảm bảo Tabs và bảng liền mạch */
+    .top-tabs-wrapper {
+        border: 1px solid #b9b2b2;
+        border-bottom: none;
+        border-radius: 0px 0px 0 0;
+    }
+    .btn-check {
+        border-radius: 10px !important;
+        text-transform: none !important;
+        font-weight: 500 !important;
+        padding: 6px 16px !important;
+    }
+    .selection-bar .btn-check {
+        pointer-events: auto; /* Đảm bảo button có thể click */
+        cursor: pointer;
+    }
+    .mud-dialog .mud-grid-item {
+        animation: fadeInUp 0.5s ease-out backwards;
+    }
+
+    .mud-dialog .mud-grid-item:nth-child(1) { animation-delay: 0.05s; }
+    .mud-dialog .mud-grid-item:nth-child(2) { animation-delay: 0.1s; }
+    .mud-dialog .mud-grid-item:nth-child(3) { animation-delay: 0.15s; }
+    .mud-dialog .mud-grid-item:nth-child(4) { animation-delay: 0.2s; }
+    .mud-dialog .mud-grid-item:nth-child(5) { animation-delay: 0.25s; }
+    .mud-dialog .mud-grid-item:nth-child(6) { animation-delay: 0.3s; }
+    .mud-dialog .mud-grid-item:nth-child(7) { animation-delay: 0.35s; }
+    .mud-dialog .mud-grid-item:nth-child(8) { animation-delay: 0.4s; }
+
+    /* QUAN TRỌNG: Định nghĩa keyframes */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .rounded-form-bottom {
+        border-left: none;
+        border-right: none;
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell,
+    .custom-table-header .mud-table-body .mud-table-cell {
+        border-right: 2px solid rgba(255,255,255,0.2);
+    }
+
+    .custom-table-header .mud-table-head .mud-table-cell:last-child,
+    .custom-table-header .mud-table-body .mud-table-cell:last-child {
+        border-right: none;
+    }
+
+    /* Chỉ ADMIN mới có cột checkbox */
+    .table-admin .mud-table-head .mud-table-cell:first-child,
+    .table-admin .mud-table-body .mud-table-cell:first-child {
+        width: 48px;
+        padding-left: 13px !important;
+        padding-right: 8px !important;
+        text-align: center;
+        border-right: 1px solid rgba(0,0,0,0.12);
+    }
+
+    /* USER: đảm bảo không bị dính style cột đầu */
+    .table-user .mud-table-cell:first-child {
+        width: auto !important;
+        padding: inherit !important;
+        border-right: none !important;
+    }
+
+</style>
